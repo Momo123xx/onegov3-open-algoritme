@@ -163,6 +163,7 @@ def assemble(config, name, scenarios, snapshot, notice=None):
         'facts': facts, 'routes': routes,
     }
     audit = {
+        'mode': 'fixture_replay',
         'fixture': {'id': fixture['id'], 'source': f"{base}#L{spec['title']['line']}",
                     'expected_outcome': outcome['type'], 'commit': source['commit']},
         'rule': {'id': rule['id'], 'source': rule_url,

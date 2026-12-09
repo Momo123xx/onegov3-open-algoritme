@@ -2,8 +2,10 @@
 """Offline generator checks. Starter files are required, not skipped."""
 
 from copy import deepcopy
+from hashlib import sha256
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -93,6 +95,34 @@ class GeneratorTest(unittest.TestCase):
             refused = self.run_cli('bert', first)
             self.assertNotEqual(refused.returncode, 0)
             self.assertIn('Output already exists', refused.stderr)
+
+    def test_generated_bert_reaches_b1_letter_and_case_page(self):
+        from resident.walking_skeleton import explain, render_letter, render_page
+
+        with TemporaryDirectory() as out:
+            run = self.run_cli('bert', out)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            case, _ = read_json(Path(out), 'bert-besluit.case.json')
+            audit, _ = read_json(Path(out), 'bert-besluit.audit.json')
+            self.assertEqual(audit['mode'], 'fixture_replay')
+            self.assertEqual(audit['fixture']['expected_outcome'], case['algorithm']['outcome']['code'])
+            self.assertEqual(audit['decision']['source'], case['decision']['source_ref'])
+            self.assertEqual(audit['decision']['result'], self.notice['result'])
+            for source, entry in audit['inputs'].items():
+                root = STARTER if source in ('scenarios', 'registration') else SUBMISSION
+                self.assertEqual(entry['sha256'], sha256((root / entry['path']).read_bytes()).hexdigest())
+
+            explanation = explain(case, level='B1')
+            self.assertEqual(explanation['stage'], 'after_decision')
+            page = render_page(explanation)
+            letter = render_letter(explanation, case_url='http://192.168.1.20:8765/case/bert',
+                                   qr_url='/qr/bert.png')
+            claims = r'data-sentence-text>([^<]*)</span>'
+            self.assertTrue(re.findall(claims, page))
+            self.assertEqual(re.findall(claims, letter), re.findall(claims, page))
+            for html in (letter, page):
+                self.assertIn(case['algorithm']['rule']['url'], html)
+                self.assertIn(case['decision']['source_ref'], html)
 
     def test_unknown_case_writes_nothing(self):
         with TemporaryDirectory() as out:
