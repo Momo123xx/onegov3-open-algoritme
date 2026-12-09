@@ -1,0 +1,23 @@
+{
+  "fictional": true,
+  "label": "Fictief gemeentelijk besluit voor deze demo — opgesteld door hefboom.ai; geen RvIG-testuitkomst.",
+  "fixture_id": "twee-ouders-met-relatie:19",
+  "subject": "Bert",
+  "id": "reisdocument-minderjarige",
+  "product": "paspoort",
+  "authority": "de gemeente",
+  "result": "refused_missing_consent",
+  "reason_code": "consent_missing_without_court_substitute",
+  "legal_basis_url": "https://wetten.overheid.nl/BWBR0005212",
+  "consent_received": {
+    "Gerda": true,
+    "Aart": false
+  },
+  "replacement_consent_received": false,
+  "objection": {
+    "contact": "gemeente die het besluit neemt",
+    "time_limit_weeks": 6,
+    "period_start": "day_after_notification",
+    "legal_basis_url": "https://wetten.overheid.nl/BWBR0005537"
+  }
+}

@@ -1,0 +1,220 @@
+{
+  "schema_version": 1,
+  "sources": {
+    "scenarios": {
+      "path": "data/rvig-gezag/scenarios.json",
+      "expected_repository": "https://github.com/BRP-API/brp-api-gezag",
+      "expected_commit": "1d736060ff14bb912c5e970ef6de4f07db2c1597"
+    },
+    "registration": {
+      "path": "data/algoritmeregister/gezag-61781447.json",
+      "url_field": "page"
+    }
+  },
+  "cases": {
+    "mees": {
+      "output_stem": "mees",
+      "fictional": true,
+      "fixture": {
+        "id": "gezag-meerderjarige/meerderjarige-rni:18",
+        "subject": "Mees",
+        "perspective": "minderjarige",
+        "when_field": "gezag",
+        "title": {
+          "line": 18,
+          "text": "minderjarig persoon in RNI"
+        },
+        "rule": {
+          "id": "rni_minor",
+          "verified_line": 14,
+          "text": "een persoon die in RNI staat ingeschreven krijgt gezag niet te bepalen geleverd wanneer de leeftijd lager is dan 18 jaar"
+        },
+        "outcome": {
+          "code": "niet_te_bepalen",
+          "holders": []
+        }
+      },
+      "facts": [
+        {
+          "id": "residency_registration",
+          "value": "rni",
+          "source_label": "Registratie Niet-Ingezetenen (onderdeel van de Basisregistratie Personen)",
+          "evidence": [
+            {
+              "kind": "given",
+              "line": 20,
+              "text": "is ingeschreven in de RNI",
+              "subject": "Mees"
+            }
+          ]
+        },
+        {
+          "id": "minor",
+          "value": true,
+          "source_label": "Basisregistratie Personen (BRP)",
+          "evidence": [
+            {
+              "kind": "given",
+              "line": 21,
+              "text": "is minderjarig",
+              "subject": "Mees"
+            }
+          ]
+        }
+      ],
+      "decision": {
+        "id": "reisdocument-minderjarige",
+        "product": "paspoort",
+        "authority": "de gemeente",
+        "legal_basis_url": "https://wetten.overheid.nl/BWBR0005212",
+        "stage": "before_decision",
+        "impact": "consent_requires_manual_check",
+        "result": null
+      },
+      "routes": {
+        "follow_up": {
+          "code": "request_custody_register_extract",
+          "contact": "rechtbank",
+          "url": "https://rechtspraak.nl/zelf-regelen/uittreksel-gezagsregister"
+        },
+        "correction": {
+          "contact": "RNI-loket",
+          "url": "https://www.nederlandwereldwijd.nl/rni/gegevens-wijzigen"
+        },
+        "objection": {
+          "after_decision_only": true,
+          "contact": "gemeente die het besluit neemt",
+          "legal_basis_url": "https://wetten.overheid.nl/BWBR0005537",
+          "time_limit_weeks": 6
+        }
+      }
+    },
+    "bert": {
+      "output_stem": "bert-besluit",
+      "fictional": true,
+      "fixture": {
+        "id": "twee-ouders-met-relatie:19",
+        "subject": "Bert",
+        "perspective": "minderjarige",
+        "when_field": "gezag",
+        "title": {
+          "line": 19,
+          "text": "Beide ouders zijn gehuwd voor geboorte van het kind en zijn dat nog steeds"
+        },
+        "rule": {
+          "id": "parents_married_during_childhood",
+          "verified_line": 17,
+          "text": "Als de ouders na de geboorte van minderjarige een periode met elkaar gehuwd zijn (geweest) of partnerschap hebben (gehad), dan hebben de ouders gezamenlijk ouderlijk gezag"
+        },
+        "outcome": {
+          "code": "gezamenlijk_ouderlijk_gezag",
+          "holders": [
+            "Gerda",
+            "Aart"
+          ]
+        }
+      },
+      "facts": [
+        {
+          "id": "minor",
+          "value": true,
+          "source_label": "Basisregistratie Personen (BRP)",
+          "evidence": [
+            {
+              "kind": "given",
+              "line": 20,
+              "text": "'Bert' is 7 jaar geleden geboren"
+            }
+          ]
+        },
+        {
+          "id": "legal_parents",
+          "value": "Aart en Gerda",
+          "source_label": "Basisregistratie Personen (BRP)",
+          "evidence": [
+            {
+              "kind": "given",
+              "line": 15,
+              "text": "heeft 'Aart' en 'Gerda' als ouders",
+              "subject": "Bert"
+            }
+          ]
+        },
+        {
+          "id": "parents_married_during_childhood",
+          "value": true,
+          "source_label": "Basisregistratie Personen (BRP)",
+          "evidence": [
+            {
+              "kind": "title",
+              "line": 19,
+              "text": "Beide ouders zijn gehuwd voor geboorte van het kind en zijn dat nog steeds"
+            },
+            {
+              "kind": "given",
+              "line": 20,
+              "text": "'Bert' is 7 jaar geleden geboren"
+            },
+            {
+              "kind": "given",
+              "line": 21,
+              "text": "'Gerda' en 'Aart' zijn 8 jaar geleden gehuwd"
+            }
+          ]
+        }
+      ],
+      "decision": {
+        "id": "reisdocument-minderjarige",
+        "product": "paspoort",
+        "authority": "de gemeente",
+        "legal_basis_url": "https://wetten.overheid.nl/BWBR0005212",
+        "stage": "after_decision",
+        "notice": {
+          "source_ref": "examples/input/bert-gemeentelijk-besluit.json",
+          "source_label": "Fictief gemeentelijk besluit voor deze demo",
+          "result_field": "result",
+          "reason_field": "reason_code",
+          "consent_map_field": "consent_received",
+          "replacement_field": "replacement_consent_received",
+          "objection_field": "objection",
+          "allowed_branch": {
+            "result": "refused_missing_consent",
+            "reason_code": "consent_missing_without_court_substitute",
+            "expected_false_count": 1,
+            "expected_replacement": false,
+            "allowed_period_start": "day_after_notification"
+          },
+          "derived_facts": [
+            {
+              "id": "missing_consent_holder",
+              "kind": "single_false_key",
+              "field": "consent_received"
+            },
+            {
+              "id": "court_replacement_received",
+              "kind": "boolean_field",
+              "field": "replacement_consent_received"
+            }
+          ]
+        }
+      },
+      "routes": {
+        "follow_up": {
+          "code": "request_court_replacement_consent",
+          "contact": "rechtbank",
+          "url": "https://www.rechtspraak.nl/onderwerpen/identiteitsbewijs-kinderen/procedure"
+        },
+        "correction": {
+          "contact": "gemeente waar het kind staat ingeschreven",
+          "url": "https://wetten.overheid.nl/BWBR0033715"
+        },
+        "objection": {
+          "after_decision_only": true,
+          "contact": "gemeente die het besluit neemt",
+          "legal_basis_url": "https://wetten.overheid.nl/BWBR0005537",
+          "time_limit_weeks": 6
+        }
+      }
+    }
+  }
+}

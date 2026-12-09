@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "fictional": true,
+  "fixture_id": "gezag-meerderjarige/meerderjarige-rni:18",
+  "subject": "Mees",
+  "decision": {
+    "id": "reisdocument-minderjarige",
+    "product": "paspoort",
+    "authority": "de gemeente",
+    "stage": "before_decision",
+    "result": null,
+    "impact": "consent_requires_manual_check",
+    "legal_basis_url": "https://wetten.overheid.nl/BWBR0005212"
+  },
+  "algorithm": {
+    "registration_url": "https://algoritmes.overheid.nl/nl/algoritme/oorg10103/61781447/de-informatievraag-gezag-in-de-brp-api-personen",
+    "outcome": {
+      "code": "niet_te_bepalen",
+      "toelichting": "Gezag kan niet worden bepaald omdat minderjarige niet in Nederland woont."
+    },
+    "rule": {
+      "id": "rni_minor",
+      "text": "een persoon die in RNI staat ingeschreven krijgt gezag niet te bepalen geleverd wanneer de leeftijd lager is dan 18 jaar",
+      "url": "https://github.com/BRP-API/brp-api-gezag/blob/1d736060ff14bb912c5e970ef6de4f07db2c1597/features/specs/gezag-meerderjarige/meerderjarige-rni.feature#L14"
+    }
+  },
+  "facts": [
+    {
+      "id": "residency_registration",
+      "value": "rni",
+      "source": {
+        "label": "Registratie Niet-Ingezetenen (onderdeel van de Basisregistratie Personen)",
+        "url": "https://github.com/BRP-API/brp-api-gezag/blob/1d736060ff14bb912c5e970ef6de4f07db2c1597/features/specs/gezag-meerderjarige/meerderjarige-rni.feature#L20"
+      }
+    },
+    {
+      "id": "minor",
+      "value": true,
+      "source": {
+        "label": "Basisregistratie Personen (BRP)",
+        "url": "https://github.com/BRP-API/brp-api-gezag/blob/1d736060ff14bb912c5e970ef6de4f07db2c1597/features/specs/gezag-meerderjarige/meerderjarige-rni.feature#L21"
+      }
+    }
+  ],
+  "routes": {
+    "follow_up": {
+      "code": "request_custody_register_extract",
+      "contact": "rechtbank",
+      "url": "https://rechtspraak.nl/zelf-regelen/uittreksel-gezagsregister"
+    },
+    "correction": {
+      "contact": "RNI-loket",
+      "url": "https://www.nederlandwereldwijd.nl/rni/gegevens-wijzigen"
+    },
+    "objection": {
+      "after_decision_only": true,
+      "contact": "gemeente die het besluit neemt",
+      "time_limit_weeks": 6,
+      "legal_basis_url": "https://wetten.overheid.nl/BWBR0005537"
+    }
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "fictional": true,
+  "fixture_id": "twee-ouders-met-relatie:19",
+  "subject": "Bert",
+  "decision": {
+    "id": "reisdocument-minderjarige",
+    "product": "paspoort",
+    "authority": "de gemeente",
+    "stage": "after_decision",
+    "result": "refused_missing_consent",
+    "impact": "consent_missing_without_court_substitute",
+    "source_ref": "examples/input/bert-gemeentelijk-besluit.json",
+    "legal_basis_url": "https://wetten.overheid.nl/BWBR0005212"
+  },
+  "algorithm": {
+    "registration_url": "https://algoritmes.overheid.nl/nl/algoritme/oorg10103/61781447/de-informatievraag-gezag-in-de-brp-api-personen",
+    "outcome": {
+      "code": "gezamenlijk_ouderlijk_gezag",
+      "toelichting": null
+    },
+    "rule": {
+      "id": "parents_married_during_childhood",
+      "text": "Als de ouders na de geboorte van minderjarige een periode met elkaar gehuwd zijn (geweest) of partnerschap hebben (gehad), dan hebben de ouders gezamenlijk ouderlijk gezag",
+      "url": "https://github.com/BRP-API/brp-api-gezag/blob/1d736060ff14bb912c5e970ef6de4f07db2c1597/features/specs/twee-ouders-met-relatie.feature#L17"
+    }
+  },
+  "facts": [
+    {
+      "id": "minor",
+      "value": true,
+      "source": {
+        "label": "Basisregistratie Personen (BRP)",
+        "url": "https://github.com/BRP-API/brp-api-gezag/blob/1d736060ff14bb912c5e970ef6de4f07db2c1597/features/specs/twee-ouders-met-relatie.feature#L20"
+      }
+    },
+    {
+      "id": "legal_parents",
+      "value": "Aart en Gerda",
+      "source": {
+        "label": "Basisregistratie Personen (BRP)",
+        "url": "https://github.com/BRP-API/brp-api-gezag/blob/1d736060ff14bb912c5e970ef6de4f07db2c1597/features/specs/twee-ouders-met-relatie.feature#L15"
+      }
+    },
+    {
+      "id": "parents_married_during_childhood",
+      "value": true,
+      "source": {
+        "label": "Basisregistratie Personen (BRP)",
+        "url": "https://github.com/BRP-API/brp-api-gezag/blob/1d736060ff14bb912c5e970ef6de4f07db2c1597/features/specs/twee-ouders-met-relatie.feature#L19-L21"
+      }
+    },
+    {
+      "id": "missing_consent_holder",
+      "value": "Aart",
+      "source": {
+        "label": "Fictief gemeentelijk besluit voor deze demo",
+        "url": "examples/input/bert-gemeentelijk-besluit.json"
+      }
+    },
+    {
+      "id": "court_replacement_received",
+      "value": false,
+      "source": {
+        "label": "Fictief gemeentelijk besluit voor deze demo",
+        "url": "examples/input/bert-gemeentelijk-besluit.json"
+      }
+    }
+  ],
+  "routes": {
+    "follow_up": {
+      "code": "request_court_replacement_consent",
+      "contact": "rechtbank",
+      "url": "https://www.rechtspraak.nl/onderwerpen/identiteitsbewijs-kinderen/procedure"
+    },
+    "correction": {
+      "contact": "gemeente waar het kind staat ingeschreven",
+      "url": "https://wetten.overheid.nl/BWBR0033715"
+    },
+    "objection": {
+      "after_decision_only": true,
+      "contact": "gemeente die het besluit neemt",
+      "time_limit_weeks": 6,
+      "legal_basis_url": "https://wetten.overheid.nl/BWBR0005537"
+    }
+  }
+}
