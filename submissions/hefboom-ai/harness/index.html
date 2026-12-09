@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Werkbank uitleg</title>
+<style>
+:root { --bg:#f6f4ef; --panel:#fff; --ink:#1f2328; --muted:#636b74; --line:#dcd7cc; --accent:#154273; --accent-ink:#fff; --soft:#eef3f8; --ok:#1d6b3a; --warn:#8a4b00; --list-w:280px; --agent-w:420px; }
+@media (prefers-color-scheme: dark) { :root { --bg:#14171a; --panel:#1c2024; --ink:#e8eaed; --muted:#9aa3ad; --line:#30363d; --accent:#7fb2e5; --accent-ink:#0b1622; --soft:#222a33; --ok:#6fcf97; --warn:#f0b35a; } }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; display: flex; flex-direction: column; }
+header { display: flex; gap: 16px; align-items: baseline; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
+header h1 { font-size: 18px; margin: 0; }
+header p { margin: 0; color: var(--muted); font-size: 14px; }
+main { flex: 1; display: flex; min-height: 0; }
+.pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.pane h2 { font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 0; padding: 14px 16px 8px; }
+.list { flex: 0 0 var(--list-w); border-right: 1px solid var(--line); }
+.file { flex: 1; background: var(--panel); }
+.agent { flex: 0 0 var(--agent-w); border-left: 1px solid var(--line); }
+@media (max-width: 1000px) { main { flex-direction: column; overflow-y: auto; } .list, .agent { flex: none; border: 0; border-bottom: 1px solid var(--line); } .file { flex: none; height: 85vh; } .agent { height: 80vh; } }
+
+#cases { list-style: none; margin: 0; padding: 0 8px 8px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+#cases button { width: 100%; text-align: left; background: none; color: var(--ink); border: 1px solid transparent; border-radius: 10px; padding: 10px 12px; display: block; }
+#cases button:hover { background: var(--soft); }
+#cases button[aria-current="true"] { background: var(--panel); border-color: var(--line); box-shadow: inset 3px 0 0 var(--accent); }
+.case-name { font-weight: 600; display: block; }
+.case-state { font-size: 14px; color: var(--muted); display: block; }
+.case-state.made { color: var(--ok); }
+.case-facts { font-size: 13px; color: var(--muted); display: block; overflow-wrap: anywhere; }
+
+.tabs { display: flex; gap: 8px; align-items: center; padding: 8px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.tabs button { background: none; color: var(--ink); border: 1px solid var(--line); }
+.tabs button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.tabs span { color: var(--muted); font-size: 14px; margin-left: auto; }
+#stage { flex: 1; min-height: 0; }
+#stage.empty { display: grid; place-items: center; align-content: center; gap: 12px; color: var(--muted); padding: 24px; text-align: center; }
+iframe { width: 100%; height: 100%; border: 0; background: #fff; display: block; }
+
+#log { flex: 1; overflow-y: auto; padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+.msg { max-width: 94%; padding: 10px 12px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); overflow-wrap: anywhere; }
+.msg.user { align-self: flex-end; background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.msg p { margin: 0 0 8px; } .msg p:last-child { margin: 0; }
+.msg code { font: 13px ui-monospace, Menlo, monospace; background: var(--soft); padding: 1px 4px; border-radius: 4px; }
+.tool { align-self: flex-start; font-size: 14px; color: var(--muted); background: var(--soft); border-radius: 8px; padding: 6px 10px; overflow-wrap: anywhere; }
+.tool b { color: var(--ink); font-weight: 600; }
+.tool.refused { color: var(--warn); }
+.busy { align-self: flex-start; color: var(--muted); font-size: 14px; }
+.starters { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.starters button { background: none; color: var(--accent); border: 1px solid var(--accent); text-align: left; }
+form { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); background: var(--panel); }
+textarea { flex: 1; min-width: 0; resize: none; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); }
+button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 0; background: var(--accent); color: var(--accent-ink); cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Werkbank uitleg</h1>
+  <p id="meta">Laden…</p>
+</header>
+<main>
+  <section class="pane list" aria-labelledby="list-heading">
+    <h2 id="list-heading">Casussen</h2>
+    <ul id="cases"></ul>
+  </section>
+  <section class="pane file" aria-labelledby="file-heading">
+    <div class="tabs">
+      <button id="tab-letter" aria-pressed="true">Brief</button>
+      <button id="tab-page" aria-pressed="false">Telefoonpagina</button>
+      <span id="file-heading"></span>
+    </div>
+    <div id="stage" class="empty"></div>
+  </section>
+  <section class="pane agent" aria-labelledby="agent-heading">
+    <h2 id="agent-heading">Assistent</h2>
+    <div id="log" aria-live="polite"></div>
+    <form id="form">
+      <textarea id="input" rows="2" placeholder="Vraag iets, bijvoorbeeld: waarom is dit besluit genomen?" aria-label="Bericht aan de assistent"></textarea>
+      <button id="send">Stuur</button>
+    </form>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const log = $('log'), stage = $('stage'), meta = $('meta'), list = $('cases'), input = $('input'), sendButton = $('send');
+const starters = ['Welke casussen zijn er?', 'Maak de brief voor Bert', 'Maak de brief voor Mees en zeg welke regel gold'];
+let seenLog = '', seenList = '', seenStage = '', tab = 'letter', selected = null, lastMade = null, cases = [], busy = false;
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const rich = (s) => esc(s).split(/\n{2,}/).map((p) => '<p>' + p
+  .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\n/g, '<br>') + '</p>').join('');
+const euro = (n) => '€ ' + n.toFixed(4).replace('.', ',');
+const title = (c) => c.heading ?? 'Casus ' + c.case[0].toUpperCase() + c.case.slice(1);
+
+function render(state) {
+  cases = state.cases;
+  busy = Boolean(state.live?.run) || (state.inbox?.items?.length ?? 0) > 0;
+  renderLog(state);
+  if (!selected) selected = (cases.find((c) => c.made) ?? cases[0])?.case ?? null;
+  renderList();
+  renderStage();
+  sendButton.disabled = busy;
+  const cost = Object.values(state.usage?.models ?? {}).reduce((sum, m) => sum + (m.cost?.total ?? 0), 0);
+  meta.textContent = `Model ${state.model} via GreenPT (EU), eigen server. Kosten tot nu toe ${euro(cost)}`;
+}
+
+function renderLog(state) {
+  const rows = [], results = new Map();
+  let made = null;
+  for (const entry of state.entries) for (const m of entry.model ?? []) if (m.role === 'toolResult') results.set(m.toolCallId, m);
+  for (const entry of state.entries) for (const m of entry.model ?? []) {
+    if (m.role === 'user') rows.push(`<div class="msg user">${rich(typeof m.content === 'string' ? m.content : '')}</div>`);
+    if (m.role !== 'assistant') continue;
+    for (const block of m.content) {
+      if (block.type === 'text' && block.text.trim()) rows.push(`<div class="msg">${rich(block.text)}</div>`);
+      if (block.type !== 'toolCall') continue;
+      const result = results.get(block.id), d = result?.details ?? {};
+      const what = block.arguments?.case ? ` voor <b>${esc(block.arguments.case)}</b>` : '';
+      let tail = result ? '' : ' …';
+      if (d.rule) tail = ` → regel <b>${esc(d.rule)}</b>, besluit <b>${esc(d.decision)}</b>`;
+      if (d.refused) tail += `, geweigerd: ${esc(d.refused)}`;
+      if (result?.isError) tail = ' → mislukt';
+      rows.push(`<div class="tool${d.refused || result?.isError ? ' refused' : ''}">Stap: <b>${esc(block.name)}</b>${what}${tail}</div>`);
+      if (d.shown) made = `${entry.id}:${d.shown.case}`;
+    }
+  }
+  if (busy) rows.push('<div class="busy">De assistent werkt…</div>');
+  if (!state.entries.length) rows.push('<div class="starters">' + starters.map((s) => `<button type="button" data-say="${esc(s)}">${esc(s)}</button>`).join('') + '</div>');
+  const html = rows.join('');
+  if (html !== seenLog) { seenLog = html; log.innerHTML = html; log.scrollTop = log.scrollHeight; }
+  // A letter the assistant just produced opens in the middle, once.
+  if (made && made !== lastMade) { if (lastMade !== null || !selected) selected = made.split(':')[1]; lastMade = made; seenStage = ''; }
+  if (lastMade === null) lastMade = made ?? '';
+}
+
+function renderList() {
+  const html = cases.map((c) => `<li><button type="button" data-case="${esc(c.case)}" aria-current="${c.case === selected}">
+    <span class="case-name">${esc(title(c))}</span>
+    <span class="case-state${c.made ? ' made' : ''}">${c.made ? 'Brief gemaakt' : 'Nog geen brief'}</span>
+    ${c.made ? `<span class="case-facts">Regel ${esc(c.rule)}</span><span class="case-facts">Besluit ${esc(c.decision)}</span>` : ''}
+  </button></li>`).join('');
+  if (html !== seenList) { seenList = html; list.innerHTML = html; }
+}
+
+function renderStage() {
+  const c = cases.find((row) => row.case === selected);
+  $('file-heading').textContent = c ? title(c) : '';
+  const url = c?.letterUrl ? (tab === 'letter' ? c.letterUrl : c.pageUrl) : '';
+  const key = `${selected}:${url}:${busy && !url}`;
+  if (key === seenStage) return;
+  seenStage = key;
+  if (url) { stage.className = ''; stage.innerHTML = `<iframe title="${esc(title(c))}" src="${esc(url)}"></iframe>`; return; }
+  stage.className = 'empty';
+  stage.innerHTML = !c ? 'Geen casussen gevonden.' : c.made
+    ? `<p>Voor deze casus is geen brief: er is geen goedgekeurde tekst voor deze regel en uitkomst.</p>`
+    : `<p>Voor ${esc(title(c))} is nog geen brief gemaakt.</p><button type="button" data-say="Maak de brief voor ${esc(c.case)}"${busy ? ' disabled' : ''}>Laat de assistent de brief maken</button>`;
+}
+
+for (const name of ['letter', 'page']) $('tab-' + name).addEventListener('click', () => {
+  tab = name;
+  for (const other of ['letter', 'page']) $('tab-' + other).setAttribute('aria-pressed', String(other === name));
+  renderStage();
+});
+list.addEventListener('click', (event) => { const b = event.target.closest('[data-case]'); if (b) { selected = b.dataset.case; renderList(); renderStage(); } });
+document.addEventListener('click', (event) => { const b = event.target.closest('[data-say]'); if (b && !busy) send(b.dataset.say); });
+
+async function send(content) {
+  if (!content.trim()) return;
+  input.value = '';
+  await fetch('/api/message', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content }) });
+  tick();
+}
+$('form').addEventListener('submit', (event) => { event.preventDefault(); send(input.value); });
+input.addEventListener('keydown', (event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); send(input.value); } });
+
+async function tick() {
+  try { render(await (await fetch('/api/state')).json()); } catch { meta.textContent = 'Geen verbinding met de werkbank.'; }
+}
+tick(); setInterval(tick, 800);
+</script>
+</body>
+</html>
