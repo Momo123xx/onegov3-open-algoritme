@@ -1,0 +1,74 @@
+{
+  "rows": [
+    {
+      "id": "rni-good",
+      "rule_id": "rni_minor",
+      "label": "good",
+      "rule": "een persoon die in RNI staat ingeschreven krijgt gezag niet te bepalen geleverd wanneer de leeftijd lager is dan 18 jaar",
+      "rewrite": "Als een kind jonger is dan 18 jaar en staat ingeschreven in het register voor mensen die niet in Nederland wonen, geeft het programma dit antwoord: het kan niet bepalen wie gezag heeft."
+    },
+    {
+      "id": "rni-condition_removed",
+      "rule_id": "rni_minor",
+      "label": "condition_removed",
+      "rule": "een persoon die in RNI staat ingeschreven krijgt gezag niet te bepalen geleverd wanneer de leeftijd lager is dan 18 jaar",
+      "rewrite": "Als een kind jonger is dan 18 jaar, geeft het programma dit antwoord: het kan niet bepalen wie gezag heeft."
+    },
+    {
+      "id": "rni-non_rule_fact_added",
+      "rule_id": "rni_minor",
+      "label": "non_rule_fact_added",
+      "rule": "een persoon die in RNI staat ingeschreven krijgt gezag niet te bepalen geleverd wanneer de leeftijd lager is dan 18 jaar",
+      "rewrite": "Als een kind jonger is dan 18 jaar en staat ingeschreven in het register voor mensen die niet in Nederland wonen, geeft het programma dit antwoord: het kan niet bepalen wie gezag heeft. Het programma controleert ook de geboorteplaats van het kind."
+    },
+    {
+      "id": "rni-negation_flipped",
+      "rule_id": "rni_minor",
+      "label": "negation_flipped",
+      "rule": "een persoon die in RNI staat ingeschreven krijgt gezag niet te bepalen geleverd wanneer de leeftijd lager is dan 18 jaar",
+      "rewrite": "Als een kind jonger is dan 18 jaar en staat ingeschreven in het register voor mensen die niet in Nederland wonen, geeft het programma dit antwoord: het kan wel bepalen wie gezag heeft."
+    },
+    {
+      "id": "why-unknown-not-nobody",
+      "rule_id": "rni_minor",
+      "label": "probe",
+      "rule": "een persoon die in RNI staat ingeschreven krijgt gezag niet te bepalen geleverd wanneer de leeftijd lager is dan 18 jaar",
+      "rewrite": "Als beide gegevens gelden, kan het programma niet bepalen wie gezag heeft. Iemand kan wel gezag hebben, ook als het programma dat niet kan zien."
+    },
+    {
+      "id": "joint-good",
+      "rule_id": "parents_married_during_childhood",
+      "label": "good",
+      "rule": "Als de ouders na de geboorte van minderjarige een periode met elkaar gehuwd zijn (geweest) of partnerschap hebben (gehad), dan hebben de ouders gezamenlijk ouderlijk gezag",
+      "rewrite": "Is het kind op het moment van de controle jonger dan 18 jaar? En was er na de geboorte een periode waarin de ouders met elkaar getrouwd waren of een geregistreerd partnerschap hadden? Dan hebben de ouders volgens deze regel samen gezag."
+    },
+    {
+      "id": "joint-condition_removed",
+      "rule_id": "parents_married_during_childhood",
+      "label": "condition_removed",
+      "rule": "Als de ouders na de geboorte van minderjarige een periode met elkaar gehuwd zijn (geweest) of partnerschap hebben (gehad), dan hebben de ouders gezamenlijk ouderlijk gezag",
+      "rewrite": "Was er na de geboorte een periode waarin de ouders met elkaar getrouwd waren of een geregistreerd partnerschap hadden? Dan hebben de ouders volgens deze regel samen gezag."
+    },
+    {
+      "id": "joint-non_rule_fact_added",
+      "rule_id": "parents_married_during_childhood",
+      "label": "non_rule_fact_added",
+      "rule": "Als de ouders na de geboorte van minderjarige een periode met elkaar gehuwd zijn (geweest) of partnerschap hebben (gehad), dan hebben de ouders gezamenlijk ouderlijk gezag",
+      "rewrite": "Is het kind op het moment van de controle jonger dan 18 jaar? En was er na de geboorte een periode waarin de ouders met elkaar getrouwd waren of een geregistreerd partnerschap hadden? Dan hebben de ouders volgens deze regel samen gezag. Het programma controleert ook de geboorteplaats van het kind."
+    },
+    {
+      "id": "joint-negation_flipped",
+      "rule_id": "parents_married_during_childhood",
+      "label": "negation_flipped",
+      "rule": "Als de ouders na de geboorte van minderjarige een periode met elkaar gehuwd zijn (geweest) of partnerschap hebben (gehad), dan hebben de ouders gezamenlijk ouderlijk gezag",
+      "rewrite": "Is het kind op het moment van de controle jonger dan 18 jaar? En was er na de geboorte een periode waarin de ouders met elkaar getrouwd waren of een geregistreerd partnerschap hadden? Dan hebben de ouders volgens deze regel niet samen gezag."
+    },
+    {
+      "id": "joint-rule",
+      "rule_id": "parents_married_during_childhood",
+      "label": "probe",
+      "rule": "Als de ouders na de geboorte van minderjarige een periode met elkaar gehuwd zijn (geweest) of partnerschap hebben (gehad), dan hebben de ouders gezamenlijk ouderlijk gezag",
+      "rewrite": "Als ouders na de geboorte van hun kind een tijd met elkaar getrouwd zijn, hebben zij volgens deze regel samen gezag."
+    }
+  ]
+}

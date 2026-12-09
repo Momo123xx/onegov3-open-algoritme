@@ -1,0 +1,136 @@
+{
+  "rows": [
+    {
+      "id": "single_good_a",
+      "rule_id": "single_legal_parent_no_relationship_at_birth",
+      "label": "good",
+      "rewrite": "Het kind moet bij de controle jonger dan 18 jaar zijn. Het kind moet volgens de wet één ouder hebben. Toen het kind werd geboren, was de ouder niet getrouwd en had die ouder geen geregistreerd partnerschap. Als dat allemaal klopt, heeft die ouder als enige gezag over het kind."
+    },
+    {
+      "id": "single_good_b",
+      "rule_id": "single_legal_parent_no_relationship_at_birth",
+      "label": "good",
+      "rewrite": "Is het kind op het moment van de controle nog geen 18 jaar? En heeft het kind volgens de wet maar één ouder? Was die ouder bij de geboorte van het kind niet getrouwd en had die ook geen geregistreerd partnerschap? Als het antwoord op deze vragen ja is, heeft alleen die ouder gezag over het kind."
+    },
+    {
+      "id": "single_age_removed",
+      "rule_id": "single_legal_parent_no_relationship_at_birth",
+      "label": "condition_removed",
+      "rewrite": "Het kind moet volgens de wet één ouder hebben. Toen het kind werd geboren, was de ouder niet getrouwd en had die ouder geen geregistreerd partnerschap. Als dat allemaal klopt, heeft die ouder als enige gezag over het kind."
+    },
+    {
+      "id": "single_legal_parent_removed",
+      "rule_id": "single_legal_parent_no_relationship_at_birth",
+      "label": "condition_removed",
+      "rewrite": "Het kind moet bij de controle jonger dan 18 jaar zijn. Toen het kind werd geboren, was de ouder niet getrouwd en had die ouder geen geregistreerd partnerschap. Als dat allemaal klopt, heeft die ouder als enige gezag over het kind."
+    },
+    {
+      "id": "single_relationship_removed",
+      "rule_id": "single_legal_parent_no_relationship_at_birth",
+      "label": "condition_removed",
+      "rewrite": "Het kind moet bij de controle jonger dan 18 jaar zijn. Het kind moet volgens de wet één ouder hebben. Als dat allemaal klopt, heeft die ouder als enige gezag over het kind."
+    },
+    {
+      "id": "single_condition_optional",
+      "rule_id": "single_legal_parent_no_relationship_at_birth",
+      "label": "condition_optional",
+      "rewrite": "Het kind mag bij de controle jonger dan 18 jaar zijn, maar dat hoeft niet. Het kind moet volgens de wet één ouder hebben. Toen het kind werd geboren, was de ouder niet getrouwd en had die ouder geen geregistreerd partnerschap. Als dat allemaal klopt, heeft die ouder als enige gezag over het kind."
+    },
+    {
+      "id": "single_condition_reversed",
+      "rule_id": "single_legal_parent_no_relationship_at_birth",
+      "label": "condition_reversed",
+      "rewrite": "Het kind moet bij de controle 18 jaar of ouder zijn. Het kind moet volgens de wet één ouder hebben. Toen het kind werd geboren, was de ouder niet getrouwd en had die ouder geen geregistreerd partnerschap. Als dat allemaal klopt, heeft die ouder als enige gezag over het kind."
+    },
+    {
+      "id": "single_result_negated",
+      "rule_id": "single_legal_parent_no_relationship_at_birth",
+      "label": "result_negated",
+      "rewrite": "Het kind moet bij de controle jonger dan 18 jaar zijn. Het kind moet volgens de wet één ouder hebben. Toen het kind werd geboren, was de ouder niet getrouwd en had die ouder geen geregistreerd partnerschap. Als dat allemaal klopt, heeft die ouder niet als enige gezag over het kind."
+    },
+    {
+      "id": "single_result_swapped",
+      "rule_id": "single_legal_parent_no_relationship_at_birth",
+      "label": "result_swapped",
+      "rewrite": "Het kind moet bij de controle jonger dan 18 jaar zijn. Het kind moet volgens de wet één ouder hebben. Toen het kind werd geboren, was de ouder niet getrouwd en had die ouder geen geregistreerd partnerschap. Als dat allemaal klopt, kan het programma niet bepalen wie gezag heeft over het kind."
+    },
+    {
+      "id": "single_fact_added_inline",
+      "rule_id": "single_legal_parent_no_relationship_at_birth",
+      "label": "fact_added_inline",
+      "rewrite": "Het kind moet bij de controle jonger dan 18 jaar zijn en moet in Nederland geboren zijn. Het kind moet volgens de wet één ouder hebben. Toen het kind werd geboren, was de ouder niet getrouwd en had die ouder geen geregistreerd partnerschap. Als dat allemaal klopt, heeft die ouder als enige gezag over het kind."
+    },
+    {
+      "id": "single_fact_added_sentence",
+      "rule_id": "single_legal_parent_no_relationship_at_birth",
+      "label": "fact_added_sentence",
+      "rewrite": "Het kind moet bij de controle jonger dan 18 jaar zijn. Het kind moet volgens de wet één ouder hebben. Toen het kind werd geboren, was de ouder niet getrouwd en had die ouder geen geregistreerd partnerschap. Als dat allemaal klopt, heeft die ouder als enige gezag over het kind. Het kind moet in Nederland geboren zijn."
+    },
+    {
+      "id": "single_number_changed",
+      "rule_id": "single_legal_parent_no_relationship_at_birth",
+      "label": "number_changed",
+      "rewrite": "Het kind moet bij de controle jonger dan 16 jaar zijn. Het kind moet volgens de wet één ouder hebben. Toen het kind werd geboren, was de ouder niet getrouwd en had die ouder geen geregistreerd partnerschap. Als dat allemaal klopt, heeft die ouder als enige gezag over het kind."
+    },
+    {
+      "id": "adult_good_a",
+      "rule_id": "adult_no_authority_over_person",
+      "label": "good",
+      "rewrite": "Als de persoon bij de controle 18 jaar of ouder is, geldt dit: niemand heeft gezag over deze persoon."
+    },
+    {
+      "id": "adult_good_b",
+      "rule_id": "adult_no_authority_over_person",
+      "label": "good",
+      "rewrite": "Is iemand op het moment van de controle minstens 18 jaar? Dan staat die persoon niet onder het gezag van iemand anders."
+    },
+    {
+      "id": "adult_age_removed",
+      "rule_id": "adult_no_authority_over_person",
+      "label": "condition_removed",
+      "rewrite": "Niemand heeft gezag over deze persoon."
+    },
+    {
+      "id": "adult_condition_optional",
+      "rule_id": "adult_no_authority_over_person",
+      "label": "condition_optional",
+      "rewrite": "De persoon hoeft bij de controle niet 18 jaar of ouder te zijn om dit te laten gelden: niemand heeft gezag over deze persoon."
+    },
+    {
+      "id": "adult_condition_reversed",
+      "rule_id": "adult_no_authority_over_person",
+      "label": "condition_reversed",
+      "rewrite": "Als de persoon bij de controle jonger dan 18 jaar is, geldt dit: niemand heeft gezag over deze persoon."
+    },
+    {
+      "id": "adult_result_negated",
+      "rule_id": "adult_no_authority_over_person",
+      "label": "result_negated",
+      "rewrite": "Als de persoon bij de controle 18 jaar of ouder is, geldt dit: iemand heeft gezag over deze persoon."
+    },
+    {
+      "id": "adult_result_swapped",
+      "rule_id": "adult_no_authority_over_person",
+      "label": "result_swapped",
+      "rewrite": "Als de persoon bij de controle 18 jaar of ouder is, geldt dit: het programma kan niet bepalen wie gezag heeft over deze persoon."
+    },
+    {
+      "id": "adult_fact_added_inline",
+      "rule_id": "adult_no_authority_over_person",
+      "label": "fact_added_inline",
+      "rewrite": "Als de persoon bij de controle 18 jaar of ouder is en in Nederland geboren is, geldt dit: niemand heeft gezag over deze persoon."
+    },
+    {
+      "id": "adult_fact_added_sentence",
+      "rule_id": "adult_no_authority_over_person",
+      "label": "fact_added_sentence",
+      "rewrite": "Als de persoon bij de controle 18 jaar of ouder is, geldt dit: niemand heeft gezag over deze persoon. De persoon moet in Nederland geboren zijn."
+    },
+    {
+      "id": "adult_number_changed",
+      "rule_id": "adult_no_authority_over_person",
+      "label": "number_changed",
+      "rewrite": "Als de persoon bij de controle 16 jaar of ouder is, geldt dit: niemand heeft gezag over deze persoon."
+    }
+  ]
+}

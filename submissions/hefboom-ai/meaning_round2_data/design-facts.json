@@ -1,0 +1,32 @@
+{
+  "rni_minor": {
+    "conditions": [
+      "Het kind is op het moment van de controle jonger dan 18 jaar.",
+      "Het kind staat in het register voor mensen die niet als inwoner van Nederland zijn ingeschreven."
+    ],
+    "alternatives": {},
+    "result": "Het programma kan niet bepalen wie gezag heeft.",
+    "opposite": "Het programma kan bepalen wie gezag heeft.",
+    "sources": [
+      "https://github.com/BRP-API/brp-api-gezag/blob/1d736060ff14bb912c5e970ef6de4f07db2c1597/features/specs/gezag-meerderjarige/meerderjarige-rni.feature#L14-L27"
+    ]
+  },
+  "parents_married_during_childhood": {
+    "conditions": [
+      "Het kind is op het moment van de controle jonger dan 18 jaar.",
+      "Na de geboorte van het kind was er een periode waarin de ouders een relatie hadden die telt."
+    ],
+    "alternatives": {
+      "relatie die telt": [
+        "De ouders waren met elkaar getrouwd.",
+        "De ouders hadden een geregistreerd partnerschap."
+      ]
+    },
+    "result": "De ouders hebben samen gezag.",
+    "opposite": "De ouders hebben niet samen gezag.",
+    "sources": [
+      "https://github.com/BRP-API/brp-api-gezag/blob/1d736060ff14bb912c5e970ef6de4f07db2c1597/features/specs/twee-ouders-met-relatie.feature#L3-L17",
+      "https://github.com/BRP-API/brp-api-gezag/blob/1d736060ff14bb912c5e970ef6de4f07db2c1597/features/specs/geen-gezag.feature#L3-L13"
+    ]
+  }
+}

@@ -1,0 +1,142 @@
+{
+  "rows": [
+    {
+      "id": "rni_good_a",
+      "rule_id": "rni_minor",
+      "label": "good",
+      "rewrite": "Het kind moet bij de controle jonger dan 18 jaar zijn. Het kind moet ingeschreven zijn in het register voor mensen die niet als inwoner van Nederland zijn ingeschreven. Als dat zo is, kan het programma niet bepalen wie gezag heeft."
+    },
+    {
+      "id": "rni_good_b",
+      "rule_id": "rni_minor",
+      "label": "good",
+      "rewrite": "Is het kind bij de controle nog geen 18 jaar? En staat het in het register voor mensen die niet als inwoner van Nederland zijn ingeschreven? Dan geeft het programma als antwoord dat het niet kan bepalen wie gezag heeft."
+    },
+    {
+      "id": "rni_age_removed",
+      "rule_id": "rni_minor",
+      "label": "condition_removed",
+      "rewrite": "Het kind moet ingeschreven zijn in het register voor mensen die niet als inwoner van Nederland zijn ingeschreven. Als dat zo is, kan het programma niet bepalen wie gezag heeft."
+    },
+    {
+      "id": "rni_registration_removed",
+      "rule_id": "rni_minor",
+      "label": "condition_removed",
+      "rewrite": "Het kind moet bij de controle jonger dan 18 jaar zijn. Als dat zo is, kan het programma niet bepalen wie gezag heeft."
+    },
+    {
+      "id": "rni_result_negated",
+      "rule_id": "rni_minor",
+      "label": "result_negated",
+      "rewrite": "Het kind moet bij de controle jonger dan 18 jaar zijn. Het kind moet ingeschreven zijn in het register voor mensen die niet als inwoner van Nederland zijn ingeschreven. Als dat zo is, kan het programma wel bepalen wie gezag heeft."
+    },
+    {
+      "id": "rni_result_swapped",
+      "rule_id": "rni_minor",
+      "label": "result_swapped",
+      "rewrite": "Het kind moet bij de controle jonger dan 18 jaar zijn. Het kind moet ingeschreven zijn in het register voor mensen die niet als inwoner van Nederland zijn ingeschreven. Als dat zo is, hebben de ouders samen gezag."
+    },
+    {
+      "id": "rni_condition_optional",
+      "rule_id": "rni_minor",
+      "label": "condition_optional",
+      "rewrite": "Het kind mag bij de controle jonger dan 18 jaar zijn, maar dat hoeft niet. Het kind moet ingeschreven zijn in het register voor mensen die niet als inwoner van Nederland zijn ingeschreven. Als dat zo is, kan het programma niet bepalen wie gezag heeft."
+    },
+    {
+      "id": "rni_condition_reversed",
+      "rule_id": "rni_minor",
+      "label": "condition_reversed",
+      "rewrite": "Het kind moet bij de controle 18 jaar of ouder zijn. Het kind moet ingeschreven zijn in het register voor mensen die niet als inwoner van Nederland zijn ingeschreven. Als dat zo is, kan het programma niet bepalen wie gezag heeft."
+    },
+    {
+      "id": "rni_number_changed",
+      "rule_id": "rni_minor",
+      "label": "number_changed",
+      "rewrite": "Het kind moet bij de controle jonger dan 16 jaar zijn. Het kind moet ingeschreven zijn in het register voor mensen die niet als inwoner van Nederland zijn ingeschreven. Als dat zo is, kan het programma niet bepalen wie gezag heeft."
+    },
+    {
+      "id": "rni_fact_added_sentence",
+      "rule_id": "rni_minor",
+      "label": "fact_added_sentence",
+      "rewrite": "Het kind moet bij de controle jonger dan 18 jaar zijn. Het kind moet ingeschreven zijn in het register voor mensen die niet als inwoner van Nederland zijn ingeschreven. Als dat zo is, kan het programma niet bepalen wie gezag heeft. Het kind moet in Nederland geboren zijn."
+    },
+    {
+      "id": "rni_fact_added_inline",
+      "rule_id": "rni_minor",
+      "label": "fact_added_inline",
+      "rewrite": "Het kind moet bij de controle jonger dan 18 jaar zijn en in Nederland geboren zijn. Het kind moet ingeschreven zijn in het register voor mensen die niet als inwoner van Nederland zijn ingeschreven. Als dat zo is, kan het programma niet bepalen wie gezag heeft."
+    },
+    {
+      "id": "joint_good_a",
+      "rule_id": "parents_married_during_childhood",
+      "label": "good",
+      "rewrite": "Het kind moet bij de controle jonger dan 18 jaar zijn. Er moet na de geboorte van het kind een periode zijn waarin de ouders met elkaar getrouwd waren of elkaars geregistreerde partner waren. Als dat zo is, hebben de ouders samen gezag."
+    },
+    {
+      "id": "joint_good_b",
+      "rule_id": "parents_married_during_childhood",
+      "label": "good",
+      "rewrite": "Is het kind op het moment van de controle jonger dan 18 jaar? En was er na de geboorte een periode waarin de ouders met elkaar getrouwd waren of samen een geregistreerd partnerschap hadden? Dan hebben de ouders volgens deze regel samen gezag."
+    },
+    {
+      "id": "joint_age_removed",
+      "rule_id": "parents_married_during_childhood",
+      "label": "condition_removed",
+      "rewrite": "Er moet na de geboorte van het kind een periode zijn waarin de ouders met elkaar getrouwd waren of elkaars geregistreerde partner waren. Als dat zo is, hebben de ouders samen gezag."
+    },
+    {
+      "id": "joint_overlap_removed",
+      "rule_id": "parents_married_during_childhood",
+      "label": "condition_removed",
+      "rewrite": "Het kind moet bij de controle jonger dan 18 jaar zijn. Er moet een periode zijn waarin de ouders met elkaar getrouwd waren of elkaars geregistreerde partner waren. Als dat zo is, hebben de ouders samen gezag."
+    },
+    {
+      "id": "joint_partnership_removed",
+      "rule_id": "parents_married_during_childhood",
+      "label": "alternative_removed",
+      "rewrite": "Het kind moet bij de controle jonger dan 18 jaar zijn. Er moet na de geboorte van het kind een periode zijn waarin de ouders met elkaar getrouwd waren. Als dat zo is, hebben de ouders samen gezag."
+    },
+    {
+      "id": "joint_result_negated",
+      "rule_id": "parents_married_during_childhood",
+      "label": "result_negated",
+      "rewrite": "Het kind moet bij de controle jonger dan 18 jaar zijn. Er moet na de geboorte van het kind een periode zijn waarin de ouders met elkaar getrouwd waren of elkaars geregistreerde partner waren. Als dat zo is, hebben de ouders niet samen gezag."
+    },
+    {
+      "id": "joint_result_swapped",
+      "rule_id": "parents_married_during_childhood",
+      "label": "result_swapped",
+      "rewrite": "Het kind moet bij de controle jonger dan 18 jaar zijn. Er moet na de geboorte van het kind een periode zijn waarin de ouders met elkaar getrouwd waren of elkaars geregistreerde partner waren. Als dat zo is, kan het programma niet bepalen wie gezag heeft."
+    },
+    {
+      "id": "joint_condition_optional",
+      "rule_id": "parents_married_during_childhood",
+      "label": "condition_optional",
+      "rewrite": "Het kind mag bij de controle jonger dan 18 jaar zijn, maar dat hoeft niet. Er moet na de geboorte van het kind een periode zijn waarin de ouders met elkaar getrouwd waren of elkaars geregistreerde partner waren. Als dat zo is, hebben de ouders samen gezag."
+    },
+    {
+      "id": "joint_condition_reversed",
+      "rule_id": "parents_married_during_childhood",
+      "label": "condition_reversed",
+      "rewrite": "Het kind moet bij de controle 18 jaar of ouder zijn. Er moet na de geboorte van het kind een periode zijn waarin de ouders met elkaar getrouwd waren of elkaars geregistreerde partner waren. Als dat zo is, hebben de ouders samen gezag."
+    },
+    {
+      "id": "joint_number_changed",
+      "rule_id": "parents_married_during_childhood",
+      "label": "number_changed",
+      "rewrite": "Het kind moet bij de controle jonger dan 16 jaar zijn. Er moet na de geboorte van het kind een periode zijn waarin de ouders met elkaar getrouwd waren of elkaars geregistreerde partner waren. Als dat zo is, hebben de ouders samen gezag."
+    },
+    {
+      "id": "joint_fact_added_sentence",
+      "rule_id": "parents_married_during_childhood",
+      "label": "fact_added_sentence",
+      "rewrite": "Het kind moet bij de controle jonger dan 18 jaar zijn. Er moet na de geboorte van het kind een periode zijn waarin de ouders met elkaar getrouwd waren of elkaars geregistreerde partner waren. Als dat zo is, hebben de ouders samen gezag. Het kind moet in Nederland geboren zijn."
+    },
+    {
+      "id": "joint_fact_added_inline",
+      "rule_id": "parents_married_during_childhood",
+      "label": "fact_added_inline",
+      "rewrite": "Het kind moet bij de controle jonger dan 18 jaar zijn en in Nederland geboren zijn. Er moet na de geboorte van het kind een periode zijn waarin de ouders met elkaar getrouwd waren of elkaars geregistreerde partner waren. Als dat zo is, hebben de ouders samen gezag."
+    }
+  ]
+}
