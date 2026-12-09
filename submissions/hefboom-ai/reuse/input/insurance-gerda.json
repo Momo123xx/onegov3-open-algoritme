@@ -1,0 +1,11 @@
+{
+  "fictional": true,
+  "label": "Fictional insurance record for this demo, not a Dienst Toeslagen record",
+  "fixture_id": "demo-insurance-gerda",
+  "subject": "Gerda",
+  "period": "demo-period-1",
+  "observations": {
+    "dutch_basic_insurance_active": false,
+    "cak_treaty_coverage_active": false
+  }
+}

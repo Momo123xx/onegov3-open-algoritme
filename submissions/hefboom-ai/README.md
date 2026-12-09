@@ -37,6 +37,19 @@ Stop the server from the same shell:
 kill "$DEMO_PID"
 ```
 
+The [resident journey guide](resident/wanneer-corrigeren-of-bezwaar.md) shows how to correct Mees’s data before a decision and how to object to Bert’s refusal without waiting for a data correction.
+
+Run the second-organisation comparison:
+
+```sh
+out=$(mktemp -d)
+python3 -B -m reuse.demo --out "$out"
+```
+
+Open `$out/comparison.html` in a browser. It validates and renders RvIG and Dienst Toeslagen through one shared v1 validator and panel. The second case uses the actual LARS 39548375 snapshot, but only one fictional insurance condition before a decision. It determines no overall entitlement, amount or production-engine result.
+
+Audit the registration for a missing resident route with this offline draft (it prints an unsent draft; it does not rerun the register checks live or send anything): `python3 -B -m registration_signal`.
+
 ## Test and extend
 
 From `submissions/hefboom-ai`:
@@ -47,10 +60,11 @@ python3 -B -m unittest discover -s tests
 
 The suite covers fixture replay, output determinism, template and source checks, and the letter, page and QR routes. The QR decoding test requires macOS with Swift; the read-aloud JavaScript test requires Node.js. Those tests are skipped when their tools are absent.
 
+- `registration_signal.py`: offline R08 draft from the pinned registration.
 - `generator/`: fixture mapping, replay and audit. `examples/`: served case snapshots and the mock notice under `input/`.
-- `resident/`: template validation and Dutch rendering. `product/`: LAN server, QR generation and read-aloud script. `tests/`: regression tests and test helpers.
+- `resident/`: template validation and Dutch rendering. `product/`: LAN server, QR generation and read-aloud script. `reuse/`: second registration as validation/replay input. `tests/`: regression tests and test helpers.
 
-To add another algorithm or decision, map its versioned inputs into the [case file contract](CASE-FILE.md) with a separate source for any administrative outcome. Add validation, approved templates, a demo route and replay/render tests. The current generator and renderer allow only the supported branches; a second algorithm is not included.
+To add another algorithm or decision, map its versioned inputs into the [case file contract](CASE-FILE.md) with a separate source for any administrative outcome. Add validation, approved templates, a demo route and replay/render tests. The passport renderer allows only the supported branches, and the reuse demo replays one condition from the second registration.
 
 ## Licences and attribution
 

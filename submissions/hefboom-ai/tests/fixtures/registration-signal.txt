@@ -1,0 +1,17 @@
+CONCEPT — NIET VERSTUURD
+
+Voor: beheerder van de algoritmeregistratie bij Rijksdienst voor Identiteitsgegevens
+Onderwerp: R08 — voeg een route voor inwoners toe (LARS 61781447)
+
+Beste beheerder,
+
+In de gecontroleerde momentopname van ‘De informatievraag Gezag in de BRP API Personen’ staat in `record.objection_procedure` de waarde `null`. De registratiecheck geeft daarom bij R08 ‘ontbreekt’. De tekst over terugmelden beschrijft een route voor organisaties die de uitkomst gebruiken, niet voor inwoners. Dit signaal gaat alleen over deze momentopname, niet over de huidige registratie of over het bestaan van een route buiten het register.
+
+Wilt u het veld `objection_procedure` invullen met twee aparte stappen, elk met een officiële link?
+1. Bij wie kan een inwoner de gebruikte gegevens controleren en vragen om verbetering als een gegeven niet klopt?
+2. Waar leest een inwoner hoe die bezwaar kan maken bij de organisatie die het besluit nam, als de uitkomst bij dat besluit is gebruikt?
+
+Registratie: https://algoritmes.overheid.nl/nl/algoritme/oorg10103/61781447/de-informatievraag-gezag-in-de-brp-api-personen
+API-bron van de momentopname: https://algoritmes.overheid.nl/api/algoritme/NLD/61781447
+Lokaal bewijs: data/algoritmeregister/gezag-61781447.json
+SHA-256 van het vastgelegde record: b376a4f3a7977cce0cd8a209f2a3f24ad5841eacdd6f44a5c8ccb2e40bb289d1

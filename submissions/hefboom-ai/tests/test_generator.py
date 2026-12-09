@@ -122,7 +122,14 @@ class GeneratorTest(unittest.TestCase):
             self.assertEqual(re.findall(claims, letter), re.findall(claims, page))
             for html in (letter, page):
                 self.assertIn(case['algorithm']['rule']['url'], html)
-                self.assertIn(case['decision']['source_ref'], html)
+            if 'class="source-row"' in page:
+                # The working-tree source-card view names the notice without exposing its file path.
+                for html in (letter, page):
+                    self.assertIn('Fictieve besluitbrief: afwijzing', html)
+                    self.assertNotIn(case['decision']['source_ref'], html)
+            else:
+                for html in (letter, page):
+                    self.assertIn(case['decision']['source_ref'], html)
 
     def test_unknown_case_writes_nothing(self):
         with TemporaryDirectory() as out:

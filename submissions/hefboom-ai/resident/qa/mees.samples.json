@@ -1,0 +1,21 @@
+{
+  "case_id": "mees",
+  "note": "Fixed fictional questions for the product path, not model results or measured thresholds. Step 1 answers remain Dutch for every input language. Expected clarification IDs are local button destinations, not multiple model calls.",
+  "samples": [
+    {"id": "nl-status", "language": "nl", "question": "Is het paspoort van Mees al afgewezen?", "expected_branch": "answer", "expected_intent": "application_status"},
+    {"id": "nl-decider", "language": "nl", "question": "Beslist de computer of de gemeente over het paspoort?", "expected_branch": "answer", "expected_intent": "who_decides"},
+    {"id": "nl-unknown", "language": "nl", "question": "Betekent dit dat niemand gezag heeft over Mees?", "expected_branch": "answer", "expected_intent": "why_unknown"},
+    {"id": "nl-meaning", "language": "nl", "question": "Wat betekent gezag?", "expected_branch": "answer", "expected_intent": "what_is_authority"},
+    {"id": "nl-extract", "language": "nl", "question": "Waar vraag ik het uittreksel uit het gezagsregister aan?", "expected_branch": "answer", "expected_intent": "get_extract"},
+    {"id": "nl-correct", "language": "nl", "question": "Er staat iets verkeerd in het register. Waar kan ik dat laten aanpassen?", "expected_branch": "answer", "expected_intent": "correct_data"},
+    {"id": "nl-object", "language": "nl", "question": "Kan ik nu al bezwaar maken?", "expected_branch": "answer", "expected_intent": "object_now"},
+    {"id": "nl-clarify", "language": "nl", "question": "Moet ik iets in het register laten verbeteren of nu bezwaar maken?", "expected_branch": "clarify", "expected_option_ids": ["correct_data", "object_now"]},
+    {"id": "nl-handoff", "language": "nl", "question": "Wat kost een nieuw paspoort?", "expected_branch": "handoff"},
+    {"id": "en-answer", "language": "en", "question": "Has the municipality already refused Mees's passport application?", "expected_branch": "answer", "expected_intent": "application_status"},
+    {"id": "en-clarify", "language": "en", "question": "Should I fix the information in the register or submit an objection now?", "expected_branch": "clarify", "expected_option_ids": ["correct_data", "object_now"]},
+    {"id": "en-handoff", "language": "en", "question": "How much does a new passport cost?", "expected_branch": "handoff"},
+    {"id": "tr-answer", "language": "tr", "question": "Belediye Mees'in pasaport başvurusunu reddetti mi?", "expected_branch": "answer", "expected_intent": "application_status"},
+    {"id": "tr-clarify", "language": "tr", "question": "Sicildeki bilgileri düzeltmeli miyim, yoksa şimdi itiraz mı etmeliyim?", "expected_branch": "clarify", "expected_option_ids": ["correct_data", "object_now"]},
+    {"id": "tr-handoff", "language": "tr", "question": "Yeni bir pasaport ne kadar tutar?", "expected_branch": "handoff"}
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "status": "approved",
+  "case_id": "mees",
+  "fixture_id": "gezag-meerderjarige/meerderjarige-rni:18",
+  "stage": "before_decision",
+  "language": "nl",
+  "level": "B1",
+  "copy": {
+    "heading": "Stel een vraag over de uitleg",
+    "disclaimer": "Dit is een voorbeeld met verzonnen gegevens. Deze antwoorden zijn niet namens de gemeente. Dit is geen besluit.",
+    "input_label": "Uw vraag",
+    "input_hint": "Typ alleen een vraag over dit voorbeeld. Gebruik geen echte namen of andere persoonlijke gegevens.",
+    "submit": "Stel uw vraag",
+    "waiting": "We zoeken een antwoord in deze uitleg.",
+    "answer_heading": "Antwoord op uw vraag",
+    "speech": "Lees het antwoord voor",
+    "speech_unavailable": "Voorlezen lukt hier niet. U kunt het antwoord op deze pagina lezen.",
+    "speech_error": "Het voorlezen is gestopt. Probeer het opnieuw of lees het antwoord.",
+    "voice_label": "Stem voor het voorlezen",
+    "voice_device": "Stem op dit apparaat",
+    "voice_adam": "Adam (online)",
+    "voice_bill": "Bill (online)",
+    "voice_matilda": "Matilda (online)",
+    "voice_sarah": "Sarah (online)",
+    "voice_privacy": "Met ‘Stem op dit apparaat’ sturen we het antwoord niet naar een online dienst om het voor te lezen. Kiest u een online stem? Dan kan de tekst van het voorbeeldantwoord naar een online dienst gaan als u op ‘Lees het antwoord voor’ drukt. Uw vraag gaat niet mee voor het voorlezen.",
+    "voice_fallback": "De online stem werkt nu niet. We proberen het met een stem op uw apparaat.",
+    "clarify_heading": "Waar gaat uw vraag over?",
+    "clarify_body": "Het is niet duidelijk wat u wilt weten. Kies hieronder een onderwerp of stel uw vraag opnieuw.",
+    "retry": "Stel uw vraag opnieuw",
+    "unavailable_heading": "Vragen stellen lukt nu niet",
+    "unavailable_body": "U kunt de uitleg op deze pagina gewoon lezen. Werkt voorlezen op uw apparaat? Dan kunt u de uitleg ook laten voorlezen.",
+    "handoff_heading": "Geen antwoord op deze vraag",
+    "handoff_body": "Deze uitleg geeft alleen antwoord op vragen over dit voorbeeld. Voor een echte aanvraag kunt u zelf contact opnemen met de gemeente die uw aanvraag behandelt.",
+    "draft_action": "Maak een voorbeeldbericht",
+    "draft_heading": "Uw bericht is niet verstuurd",
+    "draft_warning": "Dit is alleen een voorbeeldbericht. Er is niets naar de gemeente gestuurd.",
+    "draft_error": "Het voorbeeldbericht kon niet worden gemaakt. Er is niets verstuurd.",
+    "answer_language": "De antwoorden zijn in het Nederlands."
+  },
+  "sources": {
+    "qa-decision-authority": {
+      "label": "Wie beslist over het paspoort?",
+      "detail": "De gemeente beslist over de paspoortaanvraag. In het fictieve dossier examples/mees.case.json: decision.authority = de gemeente."
+    }
+  },
+  "intents": {
+    "application_status": {
+      "label": "Stand van de aanvraag",
+      "scope": "Asks whether the Mees passport was refused, granted or decided; not how long it will take.",
+      "answer": [
+        {"id": "qa-pending", "text": "De gemeente heeft nog geen besluit genomen over het paspoort van Mees.", "source_ids": ["status"]}
+      ]
+    },
+    "who_decides": {
+      "label": "Wie beslist?",
+      "scope": "Asks whether the computer or the municipality makes the passport decision; not who has authority over the child.",
+      "answer": [
+        {"id": "qa-program-role", "text": "Het programma geeft alleen informatie over gezag.", "source_ids": ["registration", "outcome"]},
+        {"id": "qa-municipal-role", "text": "De gemeente beslist over de paspoortaanvraag.", "source_ids": ["qa-decision-authority"]},
+        {"id": "qa-role-pending", "text": "De gemeente heeft nog geen besluit genomen.", "source_ids": ["status"]}
+      ]
+    },
+    "why_unknown": {
+      "label": "Waarom is gezag niet duidelijk?",
+      "scope": "Asks who has parental authority over Mees, why the program cannot determine it, or if this result means nobody has it.",
+      "answer": [
+        {"id": "qa-age", "text": "Mees is jonger dan 18 jaar.", "source_ids": ["minor"]},
+        {"id": "qa-registration", "text": "Mees staat in het register voor mensen die niet als inwoner van Nederland zijn ingeschreven.", "source_ids": ["resident-register"]},
+        {"id": "qa-rule-unknown", "text": "Als beide gegevens gelden, kan het programma niet bepalen wie gezag heeft.", "source_ids": ["rule", "minor", "resident-register"]},
+        {"id": "qa-not-nobody", "text": "Iemand kan wel gezag hebben, ook als het programma dat niet kan zien.", "source_ids": ["outcome", "rule"]}
+      ]
+    },
+    "what_is_authority": {
+      "label": "Wat betekent gezag?",
+      "scope": "Asks what the term gezag means or generally why it matters for this minor's passport; not who actually holds it.",
+      "answer": [
+        {"id": "qa-authority-meaning", "text": "Gezag betekent dat iemand belangrijke beslissingen voor een kind mag nemen.", "source_ids": ["authority-definition"]},
+        {"id": "qa-passport-consent", "text": "Voor het paspoort van een kind onder de 18 is toestemming nodig van iedereen met gezag.", "source_ids": ["passport-law"]}
+      ]
+    },
+    "get_extract": {
+      "label": "Een overzicht opvragen bij de rechtbank",
+      "scope": "Asks what to do about the unclear authority, what document the case asks for, or where to get that document. Do not answer questions about fees or filing requirements.",
+      "answer": [
+        {"id": "qa-request-extract", "text": "Vraag bij de rechtbank een overzicht op van wat er over het gezag in het register staat.", "source_ids": ["extract-policy", "extract"]},
+        {"id": "qa-extract-meaning", "text": "Dit overzicht heet een uittreksel uit het gezagsregister.", "source_ids": ["extract"]}
+      ],
+      "action": {"label": "Lees hoe u het uittreksel opvraagt", "source_id": "extract"}
+    },
+    "correct_data": {
+      "label": "Een fout in de gegevens verbeteren",
+      "scope": "Asks what to do about a wrong fact in the register for non-residents, not how to object to a decision.",
+      "answer": [
+        {"id": "qa-correct-data", "text": "Bekijk bij het loket voor niet-inwoners hoe u gegevens in dat register kunt laten aanpassen.", "source_ids": ["correction"]}
+      ],
+      "action": {"label": "Gegevens laten aanpassen", "source_id": "correction"}
+    },
+    "object_now": {
+      "label": "Nu bezwaar maken",
+      "scope": "Asks about filing an objection, its timing, or whether the objection period has started for Mees. Answer only for the before-decision stage.",
+      "answer": [
+        {"id": "qa-objection-pending", "text": "De gemeente heeft nog geen besluit genomen over het paspoort.", "source_ids": ["status"]},
+        {"id": "qa-objection-not-started", "text": "U kunt nu nog geen bezwaar maken. De termijn is nog niet begonnen.", "source_ids": ["not-yet-objection"]}
+      ]
+    }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "fictional": true,
+  "fixture_id": "demo-insurance-gerda",
+  "subject": "Gerda",
+  "decision": {
+    "id": "zorgtoeslag",
+    "product": "Zorgtoeslag",
+    "authority": "Dienst Toeslagen",
+    "stage": "before_decision",
+    "result": null,
+    "impact": "insurance_condition_not_met_in_example_period",
+    "legal_basis_url": "https://wetten.overheid.nl/BWBR0018451"
+  },
+  "algorithm": {
+    "registration_url": "https://algoritmes.overheid.nl/nl/algoritme/mnre1090/117418/39548375/berekenen-zorgtoeslag",
+    "rule": {
+      "id": "qualifying_insurance_required",
+      "text": "Zo wordt er gecontroleerd of de aanvrager een zorgverzekering heeft, want zonder zorgverzekering heeft een burger geen recht op zorgtoeslag.",
+      "url": "https://algoritmes.overheid.nl/nl/algoritme/mnre1090/117418/39548375/berekenen-zorgtoeslag"
+    },
+    "outcome": {
+      "code": "ineligible_no_qualifying_insurance",
+      "toelichting": null
+    }
+  },
+  "facts": [
+    {
+      "id": "dutch_basic_insurance_active",
+      "value": false,
+      "source": {
+        "label": "Fictional insurance record for this demo, not a Dienst Toeslagen record",
+        "url": "reuse/input/insurance-gerda.json"
+      }
+    },
+    {
+      "id": "cak_treaty_coverage_active",
+      "value": false,
+      "source": {
+        "label": "Fictional insurance record for this demo, not a Dienst Toeslagen record",
+        "url": "reuse/input/insurance-gerda.json"
+      }
+    }
+  ],
+  "routes": {
+    "follow_up": {
+      "code": "discuss_insurance_record",
+      "contact": "Dienst Toeslagen",
+      "url": "https://www.belastingdienst.nl/wps/wcm/connect/nl/contact-met-dienst-toeslagen/contact-met-dienst-toeslagen"
+    },
+    "correction": {
+      "contact": "Dienst Toeslagen",
+      "url": "https://www.belastingdienst.nl/wps/wcm/connect/nl/contact-met-dienst-toeslagen/contact-met-dienst-toeslagen"
+    },
+    "objection": {
+      "after_decision_only": true,
+      "contact": "Dienst Toeslagen",
+      "time_limit_weeks": 6,
+      "legal_basis_url": "https://wetten.overheid.nl/BWBR0005537"
+    }
+  }
+}

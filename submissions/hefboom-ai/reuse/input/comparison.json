@@ -1,0 +1,96 @@
+{
+  "baseline_case": "bert",
+  "comparison": {
+    "registration_path": "reuse/input/registration-39548375.json",
+    "fixture_path": "reuse/input/insurance-gerda.json",
+    "fixture_id": "demo-insurance-gerda",
+    "period": "demo-period-1",
+    "lars": "39548375",
+    "owner": "Dienst Toeslagen",
+    "register_evidence_field": "methods_and_models",
+    "identity": {
+      "fixture_id": "twee-ouders-met-relatie:19",
+      "subject": "Gerda",
+      "repository": "https://github.com/BRP-API/brp-api-gezag",
+      "commit": "1d736060ff14bb912c5e970ef6de4f07db2c1597",
+      "file": "features/specs/twee-ouders-met-relatie.feature",
+      "identity_line": 9,
+      "adult_line": 10,
+      "adult_text": "is meerderjarig"
+    },
+    "when": {
+      "dutch_basic_insurance_active": false,
+      "cak_treaty_coverage_active": false
+    },
+    "rule": {
+      "id": "qualifying_insurance_required",
+      "text": "Zo wordt er gecontroleerd of de aanvrager een zorgverzekering heeft, want zonder zorgverzekering heeft een burger geen recht op zorgtoeslag.",
+      "url": "https://algoritmes.overheid.nl/nl/algoritme/mnre1090/117418/39548375/berekenen-zorgtoeslag"
+    },
+    "rule_evidence": [
+      "https://www.belastingdienst.nl/wps/wcm/connect/nl/zorgtoeslag/content/voor-welke-zorgverzekering-zorgtoeslag",
+      "https://www.belastingdienst.nl/wps/wcm/connect/nl/zorgtoeslag/content/zorgtoeslag-in-het-buitenland"
+    ],
+    "outcome": "ineligible_no_qualifying_insurance",
+    "scope": "Replay of one published insurance condition for one fictional period, not the production engine. No actual decision, positive eligibility inference, or assessment of income, assets, partners, other requirements or allowance amount.",
+    "decision": {
+      "id": "zorgtoeslag",
+      "product": "Zorgtoeslag",
+      "authority": "Dienst Toeslagen",
+      "stage": "before_decision",
+      "result": null,
+      "impact": "insurance_condition_not_met_in_example_period",
+      "legal_basis_url": "https://wetten.overheid.nl/BWBR0018451"
+    },
+    "routes": {
+      "follow_up": {
+        "code": "discuss_insurance_record",
+        "contact": "Dienst Toeslagen",
+        "url": "https://www.belastingdienst.nl/wps/wcm/connect/nl/contact-met-dienst-toeslagen/contact-met-dienst-toeslagen"
+      },
+      "correction": {
+        "contact": "Dienst Toeslagen",
+        "url": "https://www.belastingdienst.nl/wps/wcm/connect/nl/contact-met-dienst-toeslagen/contact-met-dienst-toeslagen"
+      },
+      "objection": {
+        "after_decision_only": true,
+        "contact": "Dienst Toeslagen",
+        "time_limit_weeks": 6,
+        "legal_basis_url": "https://wetten.overheid.nl/BWBR0005537"
+      }
+    }
+  },
+  "panels": {
+    "bert": {
+      "rule_id": "parents_married_during_childhood",
+      "outcome_code": "gezamenlijk_ouderlijk_gezag",
+      "stage": "after_decision",
+      "result": "refused_missing_consent",
+      "decision_status": "In het fictieve besluit heeft de gemeente de aanvraag voor het paspoort afgewezen.",
+      "result_summary": "Volgens het computerprogramma hebben Aart en Gerda samen gezag over Bert.",
+      "scope": "Het programma koos niet of het paspoort er kwam: de gemeente nam dat besluit.",
+      "correction_label": "Wet over gegevens in het persoonsregister",
+      "facts": {
+        "minor": {"value": true, "text": "Bert is jonger dan 18 jaar."},
+        "legal_parents": {"value": "Aart en Gerda", "text": "Aart en Gerda zijn de ouders van Bert."},
+        "parents_married_during_childhood": {"value": true, "text": "Na de geboorte van Bert was er een periode waarin de ouders met elkaar getrouwd waren."},
+        "missing_consent_holder": {"value": "Aart", "text": "Toen de gemeente het besluit nam, had zij geen toestemming van Aart ontvangen."},
+        "court_replacement_received": {"value": false, "text": "De gemeente had ook geen toestemming van de rechter in plaats van Aart ontvangen."}
+      }
+    },
+    "gerda": {
+      "rule_id": "qualifying_insurance_required",
+      "outcome_code": "ineligible_no_qualifying_insurance",
+      "stage": "before_decision",
+      "result": null,
+      "decision_status": "In dit voorbeeld is er nog geen besluit.",
+      "result_summary": "Voor deze periode voldoet u in dit voorbeeld niet aan de regel over de zorgverzekering voor zorgtoeslag. Dit is geen echt besluit.",
+      "scope": "Deze controle gaat alleen over de zorgverzekering in deze periode, niet over de hele aanvraag.",
+      "correction_label": "Bespreek met Dienst Toeslagen of de gegevens kloppen",
+      "facts": {
+        "dutch_basic_insurance_active": {"value": false, "text": "In deze periode had u geen Nederlandse basisverzekering."},
+        "cak_treaty_coverage_active": {"value": false, "text": "U was in die periode ook niet via het CAK verzekerd of meeverzekerd voor zorg in het buitenland."}
+      }
+    }
+  }
+}

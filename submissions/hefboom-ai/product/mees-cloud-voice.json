@@ -1,0 +1,5 @@
+{
+  "model": "elevenlabs/eleven-v4-20260930",
+  "voices": ["adam", "bill", "matilda", "sarah"],
+  "default": "adam"
+}

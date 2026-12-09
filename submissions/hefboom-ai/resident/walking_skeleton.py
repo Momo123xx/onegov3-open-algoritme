@@ -196,8 +196,11 @@ def explain(case, level='B1'):
     for sentence in (*answer, *reasons):
         require(sentence['source_ids'] and all(ref in sources for ref in sentence['source_ids']),
                 'a sentence is missing a source')
-    return {'heading': f'Paspoort voor {name}', 'stage': decision['stage'],
-            'answer': answer, 'reasons': reasons, 'sources': sources}
+    explanation = {'heading': f'Paspoort voor {name}', 'stage': decision['stage'],
+                   'answer': answer, 'reasons': reasons, 'sources': sources}
+    if (case.get('fixture_id'), decision['stage']) == ('twee-ouders-met-relatie:19', 'after_decision'):
+        explanation['passport_background'] = True
+    return explanation
 
 
 CSS = """
@@ -224,6 +227,21 @@ summary { cursor:pointer; }
 .source-list li:target { background:var(--wash); padding-inline:.5rem; }
 .source-list p { margin:0; overflow-wrap:anywhere; }
 .source-title { font-weight:650; }
+.print-sources { display:none; }
+details.source-row { margin:.4rem 0 0; padding:0; border:0; background:none; }
+.source-row > summary { min-height:3rem; padding:.55rem .75rem; font-size:1rem; font-weight:600;
+  color:var(--accent); border:1px solid var(--line); border-radius:.5rem; cursor:pointer; }
+.source-row[open] > summary { border-radius:.5rem .5rem 0 0; border-block-end:0; }
+.source-cards { list-style:none; margin:0; padding:.6rem; display:grid; gap:.5rem;
+  border:1px solid var(--line); border-radius:0 0 .5rem .5rem; }
+.source-row:not([open]) .source-cards { display:none; }
+.print-marks { display:none; }
+.source-card { padding:.6rem .75rem; background:var(--wash); border-radius:.4rem;
+  overflow-wrap:anywhere; scroll-margin-block:1rem; }
+.source-card:target, .source-card:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+.source-card p { margin:0; }
+section > .source-cards { border-radius:.5rem; }
+.source-number { font-size:.86rem; color:var(--soft); }
 button { font:inherit; background:white; color:var(--accent); border:1px solid currentColor; border-radius:.5rem; padding:.48rem .85rem; cursor:pointer; }
 .voice-help { margin:.4rem 0 0; color:var(--soft); font-size:.9rem; }
 .qr { margin:0; min-width:0; }
@@ -241,6 +259,17 @@ button { font:inherit; background:white; color:var(--accent); border:1px solid c
   .letter-intro { display:grid; grid-template-columns:minmax(0,1fr) 34mm; align-items:start; gap:8mm; }
   .qr img { width:34mm; }
   .source-link { min-height:0; }
+  .source-row, .qa-sources, [data-qa-panel] { display:none; }
+  .print-sources { display:block; }
+  .source-cards-page #reasons > *:not(summary) { display:block !important; }
+  .source-cards-page #reasons::details-content { content-visibility:visible; }
+  .source-cards-page #reasons > summary { list-style:none; }
+  .source-cards-page #reasons > summary::-webkit-details-marker { display:none; }
+  .source-cards-page .print-marks { display:inline; }
+  .source-cards-page .print-marks span { display:inline-block; margin-left:.5rem; color:var(--accent); font-size:9pt; white-space:nowrap; }
+  .letter-sources .source-list, .print-sources .source-list { columns:2; column-gap:8mm; }
+  .letter-sources .source-list li, .print-sources .source-list li { padding:.45rem 0; }
+  .letter-sources { break-before:page; }
   .claim,.qr,.source-list li { break-inside:avoid; }
   .claim { margin:.4rem 0; }
   .speech { display:none; }
@@ -265,15 +294,98 @@ def _index(explanation):
     return {id: n for n, id in enumerate(explanation['sources'], start=1)}
 
 
-def _sources(explanation, indices):
+def _cited(explanation):
+    cited = []
+    for row in (*explanation['answer'], *explanation['reasons']):
+        for ref in row['source_ids']:
+            if ref not in cited:
+                cited.append(ref)
+    return cited
+
+
+def _cited_index(explanation):
+    return {id: n for n, id in enumerate((id for id in explanation['sources'] if id in _cited(explanation)), start=1)}
+
+
+def _card_copy(stage, sources, refs):
+    """Approved plain-Dutch cards for every cited source, or None to keep the reviewed list view."""
+    try:
+        from .source_cards import CARDS, QA_ONLY_HEADING, ROW_MANY, ROW_ONE
+    except ImportError:
+        return None
+    if not all(isinstance(text, str) and text.strip() for text in (ROW_ONE, ROW_MANY, QA_ONLY_HEADING)):
+        return None
+    if '[n]' not in ROW_MANY:
+        return None
+    cards = {}
+    for ref in refs:
+        try:
+            card = CARDS[stage].get(ref) or CARDS['common'].get(ref)
+            name, where, link = card['name'], card['where'], card.get('link')
+        except (AttributeError, KeyError, TypeError):
+            return None
+        if not all(isinstance(text, str) and text.strip() for text in (name, where)):
+            return None
+        url = sources[ref].get('url')
+        if url is not None and not (isinstance(link, str) and link.strip()):
+            return None
+        cards[ref] = (name, where, link if url is not None else None, url)
+    return cards, (ROW_ONE, ROW_MANY), QA_ONLY_HEADING
+
+
+def _card(ref, card, *, canonical=False, number=None):
+    name, where, link, url = card
+    # A canonical card is the landing target of a source link: focusable so the browser moves focus to it.
+    ident = f' id="source-{escape(ref, quote=True)}" tabindex="-1"' if canonical else ''
+    label = f'<span class="source-number">Bron {number}</span>' if number is not None else ''
+    extra = f' <a href="{escape(url, quote=True)}">{escape(link)}</a>' if url is not None else ''
+    return (f'<li class="source-card" data-source="{escape(ref, quote=True)}"{ident}>{label}'
+            f'<p class="source-title">{escape(name)}</p>'
+            f'<p>{escape(where)}{extra}</p></li>')
+
+
+def _claim_cards(sentence, cards, labels, canonical, numbers, print_numbers):
+    refs = []
+    for ref in sentence['source_ids']:
+        if ref not in refs:
+            refs.append(ref)
+    items = []
+    for ref in refs:
+        number = numbers.get(ref) if numbers is not None else None
+        items.append(_card(ref, cards[ref], canonical=ref not in canonical, number=number))
+        canonical.add(ref)
+    text_id = f'sentence-text-{escape(sentence["id"], quote=True)}'
+    label = labels[0] if len(refs) == 1 else labels[1].replace('[n]', str(len(refs)))
+    return (f'<div class="claim" id="sentence-{escape(sentence["id"])}">'
+            f'<span class="claim-text" id="{text_id}" data-sentence-text>{escape(sentence["text"])}</span>'
+            f'<span class="print-marks">{"".join(f"<span>Bron {print_numbers[ref]}</span>" for ref in refs)}</span>'
+            f'<details class="source-row"><summary aria-describedby="{text_id}">{escape(label)}</summary>'
+            f'<ul class="source-cards">{"".join(items)}</ul></details></div>')
+
+
+def _claims_cards(explanation, key, cards, labels, canonical, numbers, print_numbers):
+    return '\n'.join(_claim_cards(row, cards, labels, canonical, numbers, print_numbers)
+                      for row in explanation[key])
+
+
+def _sources(explanation, indices, cards=None, *, anchors=True, class_name=''):
     rows = []
     for id, source in explanation['sources'].items():
+        if id not in indices:
+            continue
         extra = ''
-        if 'url' in source:
-            extra = f' <a href="{escape(source["url"], quote=True)}">Open deze bron: {escape(source["label"])}</a>'
-        rows.append(f'<li id="source-{escape(id)}"><p class="source-title">Bron {indices[id]}: {escape(source["label"])}</p>'
-                    f'<p>{escape(source["detail"])}{extra}</p></li>')
-    return ('<section aria-labelledby="source-heading"><h2 id="source-heading">Bronnen en controle</h2>'
+        if cards is None:
+            name, where, url = source['label'], source['detail'], source.get('url')
+            if url is not None:
+                extra = f' <a href="{escape(url, quote=True)}">Open deze bron: {escape(name)}</a>'
+        else:
+            name, where, link, url = cards[id]
+            if url is not None:
+                extra = f' <a href="{escape(url, quote=True)}">{escape(link)}</a>'
+        ident = f' id="source-{escape(id)}"' if anchors else ''
+        rows.append(f'<li{ident}><p class="source-title">Bron {indices[id]}: {escape(name)}</p>'
+                    f'<p>{escape(where)}{extra}</p></li>')
+    return (f'<section{class_name} aria-labelledby="source-heading"><h2 id="source-heading">Bronnen en controle</h2>'
             f'<ol class="source-list">{"".join(rows)}</ol></section>')
 
 
@@ -282,27 +394,101 @@ def _heading(explanation):
             f'<h1>{escape(explanation["heading"])}</h1></header>')
 
 
-def _document(explanation, body, script=''):
+def _passport_background(explanation):
+    if not explanation.get('passport_background'):
+        return ''
+    from .passport_background import PASSPORT_BACKGROUND as copy
+
+    return ('<section aria-labelledby="passport-background-heading">'
+            f'<h2 id="passport-background-heading">{escape(copy["heading"])}</h2>'
+            f'<p>{escape(copy["lead"])}<a href="{escape(copy["url"], quote=True)}">'
+            f'{escape(copy["link_text"])}</a>{escape(copy["tail"])}</p></section>')
+
+
+def _document(explanation, body, script='', body_class=''):
     return ('<!doctype html>\n<html lang="nl"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
             f'<title>{escape(explanation["heading"])}</title><style>{CSS}</style>{script}</head>'
-            f'<body><main>{_heading(explanation)}{body}</main></body></html>')
+            f'<body{body_class}><main>{_heading(explanation)}{body}{_passport_background(explanation)}</main></body></html>')
 
 
-def render_page(explanation):
-    """Complete mobile-first HTML with progressive detail and speech hooks."""
+def render_page(explanation, *, qa=None):
+    """Complete mobile-first HTML with optional, reviewed Mees Q&A."""
     indices = _index(explanation)
-    answer = (f'<section class="answer" aria-labelledby="answer-heading"><h2 id="answer-heading">Dit moet u weten</h2>'
-              f'{_claims(explanation, "answer", indices)}<div class="speech"><button type="button" data-read-aloud>'
-              'Lees de uitleg voor</button><p class="voice-help" data-read-aloud-status role="status" aria-live="polite" '
-              'data-unavailable="Voorlezen lukt hier niet. Deze pagina gebruikt alleen een Nederlandse stem op uw eigen apparaat. U kunt de uitleg hier lezen." '
-              'data-speaking="De uitleg wordt voorgelezen." '
-              'data-error="Het voorlezen is gestopt. Probeer het opnieuw, of lees de uitleg op deze pagina."></p>'
-              '<noscript><p>Voorlezen lukt niet zonder JavaScript. U kunt de uitleg hieronder lezen.</p></noscript></div></section>')
-    reasons = (f'<details id="reasons"><summary>Waarom? Bekijk de gegevens en de regel</summary>'
-               f'{_claims(explanation, "reasons", indices)}</details>')
-    return _document(explanation, answer + reasons + _sources(explanation, indices),
-                     '<script src="/read-aloud.js" defer></script>')
+    script = '<script src="/read-aloud.js" defer></script>'
+    assets = ''
+    extended = extended_indices = panel = None
+    if (qa is not None and qa.get('status') == 'approved' and qa.get('case_id') == 'mees'
+            and qa.get('stage') == explanation['stage'] == 'before_decision'):
+        from . import qa_view
+
+        assets = qa_view.ASSETS
+        extra = qa.get('sources', {})
+        if not extra.keys() & explanation['sources'].keys():
+            extended = {**explanation, 'sources': {**explanation['sources'], **extra}}
+            extended_indices = _index(extended)
+            try:
+                panel = qa_view.panel(qa, extended['sources'], extended_indices)
+            except (KeyError, TypeError, ValueError):
+                # A malformed optional bank must not hide the case explanation.
+                panel = None
+
+    def sections(answer_rows, reason_rows):
+        return (f'<section class="answer" aria-labelledby="answer-heading"><h2 id="answer-heading">Dit moet u weten</h2>'
+                f'{answer_rows}<div class="speech"><button type="button" data-read-aloud>'
+                'Lees de uitleg voor</button><p class="voice-help" data-read-aloud-status role="status" aria-live="polite" '
+                'data-unavailable="Voorlezen lukt hier niet. Deze pagina gebruikt alleen een Nederlandse stem op uw eigen apparaat. U kunt de uitleg hier lezen." '
+                'data-speaking="De uitleg wordt voorgelezen." '
+                'data-error="Het voorlezen is gestopt. Probeer het opnieuw, of lees de uitleg op deze pagina."></p>'
+                '<noscript><p>Voorlezen lukt niet zonder JavaScript. U kunt de uitleg hieronder lezen.</p></noscript></div></section>'
+                f'<details id="reasons"><summary>Waarom? Bekijk de gegevens en de regel</summary>{reason_rows}</details>')
+
+    cited = _cited(explanation)
+    loaded = _card_copy(explanation['stage'], explanation['sources'], cited)
+    qa_refs, qa_cards = [], None
+    if loaded is not None and panel is not None:
+        try:
+            for intent in qa['intents'].values():
+                for row in intent['answer']:
+                    for ref in row['source_ids']:
+                        if ref not in cited and ref not in qa_refs:
+                            qa_refs.append(ref)
+        except (AttributeError, KeyError, TypeError):
+            loaded = None
+        if loaded is not None and qa_refs:
+            qa_loaded = _card_copy(explanation['stage'], extended['sources'], qa_refs)
+            loaded = loaded if qa_loaded is not None else None
+            qa_cards = qa_loaded[0] if qa_loaded is not None else None
+    if loaded is not None:
+        cards, labels, qa_heading = loaded
+        canonical = set()
+        numbers = extended_indices if panel is not None else None
+    if loaded is not None:
+        if panel is not None:
+            # On paper the optional Q&A stays out, so only sentence-cited sources print. They keep
+            # their on-screen numbers (with gaps) so every printed marker still resolves.
+            print_numbers = extended_indices
+            print_explanation = {**explanation,
+                                 'sources': {ref: source for ref, source in explanation['sources'].items() if ref in cited}}
+        else:
+            print_numbers, print_explanation = _cited_index(explanation), explanation
+        body = sections(_claims_cards(explanation, 'answer', cards, labels, canonical, numbers, print_numbers),
+                        _claims_cards(explanation, 'reasons', cards, labels, canonical, numbers, print_numbers))
+        if panel is not None:
+            body += panel
+            if qa_refs:
+                items = [_card(ref, qa_cards[ref], canonical=True, number=extended_indices[ref]) for ref in qa_refs]
+                body += (f'<section class="qa-sources" aria-labelledby="qa-sources-heading">'
+                         f'<h2 id="qa-sources-heading">{escape(qa_heading)}</h2>'
+                         f'<ul class="source-cards">{"".join(items)}</ul></section>')
+        body += _sources(print_explanation, print_numbers, cards, anchors=False,
+                         class_name=' class="print-sources"')
+        return _document(explanation, body, script + assets, body_class=' class="source-cards-page"')
+
+    base = sections(_claims(explanation, 'answer', indices), _claims(explanation, 'reasons', indices))
+    if panel is not None:
+        return _document(explanation, base + panel + _sources(extended, extended_indices), script + assets)
+    return _document(explanation, base + _sources(explanation, indices), script)
 
 
 def render_letter(explanation, *, case_url, qr_url):
@@ -314,6 +500,11 @@ def render_letter(explanation, *, case_url, qr_url):
             (src.scheme in ('http', 'https') and src.netloc == parts.netloc and src.scheme == parts.scheme) or
             qr_url.startswith('data:image/png;base64,'), 'expected a local QR image URL')
     indices = _index(explanation)
+    loaded = _card_copy(explanation['stage'], explanation['sources'], _cited(explanation))
+    cards = None
+    if loaded is not None:
+        cards = loaded[0]
+        indices = _cited_index(explanation)
     url = escape(case_url, quote=True)
     qr = (f'<figure class="qr"><img src="{escape(qr_url, quote=True)}" alt="QR-code voor de uitleg op uw telefoon">'
           f'<figcaption>Scan de code met uw telefoon, of open dit adres:</figcaption><a href="{url}">{url}</a></figure>')
@@ -322,4 +513,5 @@ def render_letter(explanation, *, case_url, qr_url):
     reasons = (f'<section aria-labelledby="reason-heading"><h2 id="reason-heading">Waarom? De gegevens en de regel</h2>'
                f'{_claims(explanation, "reasons", indices)}</section>')
     letter = f'<div class="letter-intro"><div>{answer}{reasons}</div>{qr}</div>'
-    return _document(explanation, letter + _sources(explanation, indices))
+    return _document(explanation, letter + _sources(explanation, indices, cards,
+                                                           class_name=' class="letter-sources"' if cards is not None else ''))
