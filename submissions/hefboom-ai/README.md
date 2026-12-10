@@ -4,7 +4,7 @@ The hefboom.ai submission for the Open Algoritme challenge of OneGov #3.
 
 ## Short explanation for the submission
 
-We built a printable Dutch decision letter and a phone page for a parent applying for a child’s passport. Both start with the answer, explain what the parental-authority check contributed, and show which facts, rule and decision record support the reasons. The parent can check the data and see what to do next, including when an objection is possible. Fixed plain-Dutch (B1) templates give each explanatory sentence a source; no language model writes resident text.
+We built a printable Dutch decision letter and a phone page for a parent applying for a child’s passport. Both start with the answer, explain what the parental-authority check contributed, and show which facts, rule and decision record support the reasons. The parent can check the data and see what to do next, including when an objection is possible. Fixed plain-Dutch (B1) templates give each explanatory sentence a source. In this letter and phone demo no language model writes resident text; the four optional places that call a model are listed under [Where a model is used](#where-a-model-is-used).
 
 The demo replays two fictional RvIG test fixtures. It does not run the Java algorithm or connect to the BRP. Bert’s passport refusal, missing consent and objection instructions come from a separate fictional municipal notice, not from RvIG. For Mees, the check cannot determine parental authority and the municipality has not decided. The procedure and letters are simulations, not legal advice. The QR works only on the demo’s local network. The prototype has no login and is not for real personal data.
 
@@ -13,6 +13,25 @@ The demo replays two fictional RvIG test fixtures. It does not run the Java algo
 The path from a test fixture to the letter, and what sits on top of it.
 
 A fixture and a mock notice go in. `generator/` replays them into a case file and an audit, `resident/` renders the case file as Dutch text, and `product/` serves that text as a printable letter and a phone page. The [case file](CASE-FILE.md) is the contract between the two halves. `harness/` is the civil servant's workbench on top of the same pipeline.
+
+## Where to see each criterion
+
+The jury's criteria from [the judging criteria](../../docs/judging-criteria.md), each with the place that shows it.
+
+| # | Where to see it |
+|---|---|
+| M1 | Bert's refusal letter at `/letter/bert`, built by [the replay below](#replay-bert-and-run-the-letter-and-qr-demo) |
+| M2 | The letter and the phone page: the answer first, in B1 Dutch from the fixed templates in `resident/` |
+| M3 | Two RvIG fixtures from [the starter fixtures](../../data/rvig-gezag/scenarios.json), pinned in [`generator/cases.json`](generator/cases.json) |
+| M4 | [Licences and attribution](#licences-and-attribution); this README is the short explanation |
+| S1 | **Waarom?** and the numbered **Bron** links on the phone page; the audit file holds the same facts and rule with pinned links |
+| S2 | `python3 -B -m registration_signal` prints an unsent draft for the owner; the workbench has the same check as [a tool](harness/REGISTER.md#what-the-tools-do) |
+| S3 | The [case file contract](CASE-FILE.md) is algorithm-neutral; [the reuse demo](#compare-a-second-organisation) puts RvIG and Dienst Toeslagen through one validator and panel |
+| S4 | The audit file per case: input paths and hashes, pinned rule and fact links, and the source of the decision result. The workbench adds [a trail](harness/REGISTER.md#trail-read_trail) of system actions and human decisions |
+| C1 | The phone page links to the passport entry on Gegevens bij besluiten. There is no MijnOverheid connection |
+| C2 | The question box on Mees's phone page: it answers only from an approved list, asks which of two topics is meant, or hands the question over |
+| C3 | The [resident journey guide](resident/wanneer-corrigeren-of-bezwaar.md): Mees before a decision, Bert after a refusal |
+| C4 | The reuse demo runs on a second Algoritmeregister entry, LARS 39548375 |
 
 ## Replay Bert and run the letter and QR demo
 
@@ -65,6 +84,28 @@ Open `$out/comparison.html` in a browser. It validates and renders RvIG and Dien
 ### Draft the registration signal
 
 Audit the registration for a missing resident route with this offline draft (it prints an unsent draft; it does not rerun the register checks live or send anything): `python3 -B -m registration_signal`.
+
+## Where a model is used
+
+Four places call a model, and all four are off in the replay above. No model decides who has gezag or supplies a case fact.
+
+| Where | Model | What it does | What bounds it |
+|---|---|---|---|
+| Workbench assistant | `deepseek-v4.1-flash-1017` on GreenPT's EU endpoint; `HARNESS_MODEL` changes it | Talks to the civil servant and calls the pipeline's fixed commands | Outcomes and case facts come from the pipeline |
+| Court-record block of a workbench letter | The same model, in a separate call | Drafts three sentences from three fixed claims and three public clauses | Code checks on pinned sources, citations and placeholders; then the ambtenaar and the jurist both approve that exact version |
+| Question box on Mees's phone page (`--qa-demo`) | Metis, GreenPT's decision model | Sorts the question into an approved topic | It returns probabilities only; every answer is approved text |
+| Cloud read-aloud (`--qa-cloud-voice`, or with `--workbench-url`) | An ElevenLabs voice through OpenRouter | Reads text aloud | It receives approved text only and needs `OPENROUTER_API_KEY` |
+
+## Assumptions and limits
+
+What the prototype assumes and does not prove, beyond the simulations named in the short explanation.
+
+- The workbench needs a GreenPT key. Without one, the letter demo and the tests still run.
+- The two approval roles are two cards in one browser. Nothing checks who decides.
+- The code checks on a drafted block test sources, citations and placeholders, not meaning. Whether a sentence says what its claim says is for the two reviewers. We tried a decision model as an automatic meaning check on these blocks and left it out: in a small test it could not tell a one-word error from correct text.
+- The fitted cut-offs of the meaning-check benchmark are kept in a local file outside this repository.
+- Mees shows a request before a decision, not a completed administrative decision.
+- The workbench tests use a scripted stand-in for the model, so the real model's behaviour is untested beyond the demo; [the register and trail notes](harness/REGISTER.md#test-limits) list more test limits.
 
 ## Layout
 
