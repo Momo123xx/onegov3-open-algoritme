@@ -1,0 +1,22 @@
+{
+  "classification": "source_review_only",
+  "case": "nathan",
+  "fixture": "gezag-minderjarige/3.2-indicatie-gezag-minderjarige:60",
+  "rule_id": "court_record_one_parent_authority",
+  "level": "B1",
+  "projection_sha256": "70e8bbadec44f6574cc846a6c18cd05bfb27bc3d70b74729c572f609f0024034",
+  "anchors": {
+    "nathan-minor": "L43",
+    "nathan-indicator-meaning": "L15-L23",
+    "nathan-authority-rule": "L58",
+    "nathan-recorded-indicator": "L61-L63",
+    "nathan-parent-1": "L46",
+    "nathan-recorded-outcome": "L65"
+  },
+  "sentences": [
+    {"text": "Nathan is jonger dan 18 jaar.", "source_ids": ["nathan-minor"]},
+    {"text": "In het persoonsregister staat dat maar één ouder gezag heeft.", "source_ids": ["nathan-indicator-meaning", "nathan-authority-rule", "nathan-recorded-indicator"]},
+    {"text": "Dat gegeven is overgenomen uit een uittreksel uit het gezagsregister van de rechtbank.", "source_ids": ["nathan-indicator-meaning", "nathan-authority-rule", "nathan-recorded-indicator"]},
+    {"text": "Volgens het programma heeft alleen Klaartje gezag over Nathan.", "source_ids": ["nathan-parent-1", "nathan-authority-rule", "nathan-recorded-indicator", "nathan-recorded-outcome"]}
+  ]
+}

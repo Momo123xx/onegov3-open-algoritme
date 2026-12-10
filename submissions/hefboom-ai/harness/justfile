@@ -1,0 +1,94 @@
+# Hefboom-Bode's process: the workbench (server.ts) and the letter server it starts. Run from this folder.
+set shell := ["bash", "-cu"]
+set dotenv-load := true
+
+port := env("HARNESS_PORT", "8770")
+pidfile := ".data/server.pid"
+log := ".data/logs/server.log"
+
+# Defines running(): prints the pid that serves the workbench. That is the one `up` recorded, else a process someone
+# started by hand that listens on the port from this folder. A stranger on the port is never ours to stop.
+running := '''
+running() {
+  if [ -f .data/server.pid ] && kill -0 "$(cat .data/server.pid)" 2>/dev/null; then cat .data/server.pid; return; fi
+  local pid; pid=$(lsof -nP -tiTCP:"$PORT" -sTCP:LISTEN 2>/dev/null | head -1)
+  [ -n "$pid" ] && [ "$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p')" = "$(pwd -P)" ] && echo "$pid"
+  return 0
+}
+'''
+
+# List recipes
+default:
+    @just --list
+
+# Start the workbench in the background
+up:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    PORT={{port}}
+    {{running}}
+    pid=$(running)
+    if [ -n "$pid" ]; then echo "Hefboom-Bode is already running (pid $pid)."; exit 0; fi
+    [ -n "${GREENPT_API_KEY:-}" ] || { echo "GREENPT_API_KEY is not set: add it to a .env in this folder or above it."; exit 1; }
+    mkdir -p .data/logs
+    nohup node --experimental-strip-types --disable-warning=ExperimentalWarning server.ts >> {{log}} 2>&1 < /dev/null &
+    pid=$!
+    echo "$pid" > {{pidfile}}
+    for i in $(seq 1 60); do
+      curl -fs -o /dev/null "http://127.0.0.1:$PORT/api/state" && { echo "Hefboom-Bode is running (pid $pid) at http://127.0.0.1:$PORT. Log: {{log}}"; exit 0; }
+      kill -0 "$pid" 2>/dev/null || break
+      sleep 0.5
+    done
+    kill "$pid" 2>/dev/null || true
+    rm -f {{pidfile}}
+    echo "Hefboom-Bode did not start. Last log lines:"; tail -20 {{log}}
+    exit 1
+
+# Stop the workbench
+down:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    PORT={{port}}
+    {{running}}
+    pid=$(running)
+    if [ -z "$pid" ]; then echo "Hefboom-Bode is not running."; rm -f {{pidfile}}; exit 0; fi
+    kill "$pid"
+    for i in $(seq 1 40); do kill -0 "$pid" 2>/dev/null || break; sleep 0.25; done
+    if kill -0 "$pid" 2>/dev/null; then echo "Hefboom-Bode (pid $pid) did not stop."; exit 1; fi
+    rm -f {{pidfile}}
+    echo "Stopped Hefboom-Bode (pid $pid)."
+
+# Stop, then start: how a change to the server's code reaches the running process
+restart: down up
+
+# Workbench status and gated letter readiness on the same port
+status:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    PORT={{port}}
+    {{running}}
+    pid=$(running)
+    if [ -z "$pid" ]; then
+      echo "workbench: down (port $PORT)"
+    elif ! curl -fs -o /dev/null --max-time 3 "http://127.0.0.1:$PORT/api/state"; then
+      echo "workbench: pid $pid runs but does not answer on port $PORT"
+    elif [ ! -f {{pidfile}} ]; then
+      echo "workbench: up (pid $pid) at http://127.0.0.1:$PORT, started by hand: no log here, and no way to tell whether its code is current"
+    elif [ -n "$(find . -maxdepth 1 \( -name '*.ts' -o -name '*.py' \) -newer {{pidfile}} -print -quit)" ]; then
+      echo "workbench: up (pid $pid) at http://127.0.0.1:$PORT, but code changed since it started: restart loads it"
+    else
+      echo "workbench: up (pid $pid) at http://127.0.0.1:$PORT, code current"
+    fi
+    echo "letters: gated previews on workbench port $PORT (no separate legacy listener expected)"
+    for case_id in mees bert nathan; do
+      if manifest=$(curl -fs --max-time 3 "http://127.0.0.1:$PORT/api/letters/$case_id/manifest") && \
+        readiness=$(printf '%s' "$manifest" | python3 -B -c 'import json, sys; m = json.load(sys.stdin); status = m["status"]; assert status in ("ready", "blocked"); print("ready" if status == "ready" else "blocked ({} slots not ready)".format(len(m["blockers"])))' 2>/dev/null); then
+        echo "  $case_id: $readiness"
+      else
+        echo "  $case_id: manifest unavailable"
+      fi
+    done
+
+# The last lines of the log: just logs 200
+logs lines="80":
+    @if [ -f {{log}} ]; then tail -n {{lines}} {{log}}; else echo "No log yet: it starts with the first just up."; fi

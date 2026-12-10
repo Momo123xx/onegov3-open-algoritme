@@ -10,16 +10,43 @@
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body { background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; display: flex; flex-direction: column; }
-header { display: flex; gap: 16px; align-items: baseline; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
+header { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
 header h1 { font-size: 18px; margin: 0; }
-header p { margin: 0; color: var(--muted); font-size: 14px; }
-main { flex: 1; display: flex; min-height: 0; }
+#conn { margin: 0; color: var(--warn); font-size: 14px; }
+.menus { margin-left: auto; display: flex; gap: 8px; }
+.menu { position: relative; }
+.menu > summary { list-style: none; cursor: pointer; display: flex; align-items: center; min-height: 40px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; }
+.menu > summary::-webkit-details-marker { display: none; }
+.menu[open] > summary { background: var(--soft); }
+.menu-body { position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; width: max-content; max-width: min(92vw, 26rem); padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 24px rgba(0, 0, 0, .16); }
+.menu-body p { margin: 0; color: var(--muted); font-size: 14px; }
+.panels { display: grid; gap: 10px; }
+.panels .group { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.panels .group-label { font-size: 13px; color: var(--muted); width: 3.5em; }
+.panels button { background: none; color: var(--ink); border: 1px solid var(--line); padding: 6px 8px; min-height: 40px; font-size: 14px; }
+.panels button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.panels button:disabled { opacity: .45; }
+header .note { flex-basis: 100%; text-align: right; font-size: 13px; color: var(--muted); }
+header .note:empty { display: none; }
+main { flex: 1; display: flex; min-height: 0; --list-w: 280px; --agent-w: 420px; --list-h: auto; --file-h: 85vh; }
 .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.pane[hidden], .divider[hidden] { display: none; }
 .pane h2 { font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 0; padding: 14px 16px 8px; }
-.list { flex: 0 0 var(--list-w); border-right: 1px solid var(--line); }
-.file { flex: 1; background: var(--panel); }
-.agent { flex: 0 0 var(--agent-w); border-left: 1px solid var(--line); }
-@media (max-width: 1000px) { main { flex-direction: column; overflow-y: auto; } .list, .agent { flex: none; border: 0; border-bottom: 1px solid var(--line); } .file { flex: none; height: 85vh; } .agent { height: 80vh; } }
+.list { flex: 0 0 var(--list-w); }
+.file { flex: 1 1 0; background: var(--panel); }
+.agent { flex: 0 0 var(--agent-w); }
+/* A pane shown alone keeps a line on the side where its splitter would be. */
+main.only-list .list { border-right: 1px solid var(--line); }
+main.only-agent .agent { border-left: 1px solid var(--line); }
+/* Without the letter pane the remaining side pane takes the free space, so the workbench never looks empty. */
+@media (min-width: 1001px) { main.no-file .agent { flex: 1 1 0; } main.only-list .list, main.only-agent .agent { flex: 1 1 0; } }
+.divider { flex: 0 0 10px; position: relative; cursor: col-resize; touch-action: none; }
+.divider::before { content: ""; position: absolute; inset: 0 4px; background: var(--line); }
+.divider:hover::before, .divider:focus-visible::before, .divider.dragging::before { background: var(--accent); }
+.divider:focus-visible { outline: 3px solid var(--accent); outline-offset: 0; }
+body.resizing { user-select: none; }
+body.resizing iframe { pointer-events: none; }
+@media (max-width: 1000px) { main { flex-direction: column; overflow-y: auto; } .list { flex: none; height: var(--list-h); } .file { flex: none; height: var(--file-h); } .agent { flex: none; height: 80vh; } .divider { flex: 0 0 10px; width: 100%; cursor: row-resize; } .divider::before { inset: 4px 0; } }
 
 #cases { list-style: none; margin: 0; padding: 0 8px 8px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
 #cases button { width: 100%; text-align: left; background: none; color: var(--ink); border: 1px solid transparent; border-radius: 10px; padding: 10px 12px; display: block; }
@@ -30,22 +57,136 @@ main { flex: 1; display: flex; min-height: 0; }
 .case-state.made { color: var(--ok); }
 .case-facts { font-size: 13px; color: var(--muted); display: block; overflow-wrap: anywhere; }
 
-.tabs { display: flex; gap: 8px; align-items: center; padding: 8px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-.tabs button { background: none; color: var(--ink); border: 1px solid var(--line); }
-.tabs button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
-.tabs span { color: var(--muted); font-size: 14px; margin-left: auto; }
+.file-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 14px 16px 2px; }
+.pane .file-head h2 { font-size: 18px; letter-spacing: 0; text-transform: none; color: var(--ink); padding: 0; }
+.tabs { display: flex; gap: 2px 4px; align-items: center; padding: 0 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.tabs button { background: none; color: var(--muted); border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: 10px 12px; min-height: 44px; }
+.tabs button:hover { color: var(--ink); }
+.tabs button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+.tabs button[hidden] { display: none; }
+.tabs .count { display: inline-block; margin-left: 4px; padding: 0 7px; border-radius: 999px; background: var(--soft); color: var(--ink); font-size: 12px; font-weight: 600; }
+.tabs .count:empty { display: none; }
+.tabs .pane-head { display: flex; gap: 6px; align-items: center; margin-left: auto; }
+.tabs a.pdf { display: inline-flex; align-items: center; min-height: 36px; margin-block: 4px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--ink); font-size: 14px; text-decoration: none; }
+.tabs a.pdf:hover { border-color: var(--accent); color: var(--accent); }
+.tabs a.pdf[hidden] { display: none; }
+button.quiet { background: none; color: var(--ink); border: 1px solid var(--line); }
 #stage { flex: 1; min-height: 0; }
+#stage.letter-host { display: flex; }
+#stage.slots-host { overflow-y: auto; }
 #stage.empty { display: grid; place-items: center; align-content: center; gap: 12px; color: var(--muted); padding: 24px; text-align: center; }
 iframe { width: 100%; height: 100%; border: 0; background: #fff; display: block; }
 
+#stage.trail-host, #stage.approvals-host { overflow-y: auto; }
+.approvals blockquote { margin: 0 0 12px; padding: 12px 14px; border-left: 3px solid var(--accent); background: var(--panel); border-radius: 0 10px 10px 0; font-size: 18px; }
+.approvals .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 12px 0; }
+.approvals .card { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.approvals .card h5 { margin: 0; font-size: 16px; }
+.approvals .card .status { margin: 0; font-weight: 600; }
+.approvals .card .status[data-saved="approve"] { color: var(--ok); }
+.approvals .card .status[data-saved="reject"] { color: var(--warn); }
+.approvals .card .stale { margin: 0; color: var(--warn); font-size: 14px; }
+.approvals .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.approvals .actions button { min-height: 44px; }
+.approvals > button { min-height: 44px; }
+.approvals .actions button.quiet, .approvals .card button.quiet { min-height: 44px; background: none; color: var(--ink); border: 1px solid var(--line); }
+.approvals .msg { margin: 0; color: var(--warn); font-size: 14px; }
+.approvals .msg:empty { display: none; }
+.approvals .pairs { margin: 4px 0 12px; }
+.approvals .pairs .src { display: block; color: var(--muted); font-size: 14px; margin-bottom: 6px; }
+.approvals .pairs .src b { color: var(--ink); }
+.approvals .pairs .out { display: block; border-left: 3px solid var(--accent); padding-left: 12px; font-size: 18px; }
+.approvals .actions a.preview { display: inline-block; min-height: 44px; line-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); text-decoration: none; }
+.approvals .actions a.preview:hover { border-color: var(--accent); color: var(--accent); }
+.approvals ol.sentences, .approvals ul.receipts, .approvals ul.clauses { margin: 0; padding-left: 20px; }
+.approvals ul.clauses { margin: 4px 0 12px; }
+.approvals .sentences .meta { display: block; }
+.approvals .sentences .meta a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.approvals .sentences .meta .noref { color: var(--muted); }
+.approvals .advisory-status { display: block; }
+.approvals .advisory .help { display: block; color: var(--muted); font-size: 14px; margin-top: 2px; }
+.assembly-bar { padding: 16px 18px 32px; max-width: 60rem; font-size: 14px; overflow-wrap: anywhere; }
+.assembly-intro p { margin: 0 0 8px; color: var(--muted); }
+.assembly-intro details { margin: 0 0 8px; color: var(--muted); }
+.assembly-intro summary { cursor: pointer; }
+.assembly-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--soft); color: var(--ink); }
+.assembly-badge.ok { color: var(--ok); }
+.assembly-badge.warn { color: var(--warn); }
+.assembly-slots ol { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.assembly-slots li { min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.assembly-slots .slot-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.assembly-slots .slot-meta { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; overflow-wrap: anywhere; }
+.assembly-slots .slot-meta a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.assembly-slots form { display: grid; justify-items: start; gap: 6px; margin-top: 8px; }
+.assembly-slots select { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px; min-height: 44px; width: 100%; max-width: 100%; }
+.assembly-slots button { min-height: 44px; margin-top: 8px; }
+.assembly-slots .slot-text { margin: 8px 0 6px; padding-left: 12px; border-left: 3px solid var(--accent); font-size: 16px; color: var(--ink); }
+.assembly-slots details { margin-top: 6px; }
+.assembly-slots summary { cursor: pointer; color: var(--muted); font-size: 13px; padding-block: 8px; }
+.assembly-slots dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 0; font-size: 13px; }
+.assembly-slots dt { color: var(--muted); }
+.assembly-slots dd { margin: 0; }
+.assembly-slots dd a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.assembly-slots code { font: 12px ui-monospace, Menlo, monospace; }
+.ph { padding: 0 5px; border-radius: 4px; background: var(--soft); color: var(--muted); font: .85em ui-monospace, Menlo, monospace; }
+.assembly-slots .slot-message:not(:empty) { margin: 6px 0 0; color: var(--ink); }
+.letter-host iframe { flex: 1; width: 100%; border: 0; min-height: 0; }
+.approvals details.approval { margin: 0; border-top: 1px solid var(--line); }
+.approvals details.approval > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 14px 0; font-weight: 600; }
+.approvals details.approval > .cards { margin-bottom: 20px; }
+.trail { padding: 20px 24px 32px; max-width: 60rem; }
+.trail h3 { font-size: 20px; margin: 0 0 4px; }
+.trail h4 { font-size: 16px; margin: 0 0 4px; }
+.trail h5 { font-size: 14px; margin: 14px 0 4px; }
+.trail .lead { color: var(--muted); margin: 0 0 16px; }
+.trail section { border-top: 1px solid var(--line); padding: 16px 0; }
+.trail section > p { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+.trail section > p.none, .trail > .none { color: var(--muted); margin: 0; }
+.trail dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0 0 12px; }
+.trail dt { color: var(--muted); font-size: 14px; }
+.trail dd { margin: 0; overflow-wrap: anywhere; }
+.trail details { margin: 0 0 12px; }
+.trail summary { cursor: pointer; }
+.trail table { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 8px; }
+.trail th, .trail td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+.trail ul { margin: 8px 0 0; padding-left: 20px; }
+.trail li { margin: 0 0 6px; overflow-wrap: anywhere; }
+.trail code { font: 12px ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+.trail a { color: var(--accent); }
+.trail ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.trail ol li { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 10px 12px; margin: 0; }
+.trail .meta.note { display: block; color: var(--ink); margin-top: 4px; }
+@media (max-width: 340px) { .tabs { gap: 6px; } .tabs button { padding-left: 10px; padding-right: 10px; } }
+.trail ol li b { display: block; }
+.trail .meta { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.trail .tag { display: inline-block; font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; margin-left: 6px; color: var(--muted); }
+@media (max-width: 600px) {
+  .trail { padding: 16px; }
+  .trail dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .trail dt { margin-top: 6px; }
+  .trail table, .trail tbody, .trail tr, .trail td { display: block; width: 100%; }
+  .trail thead { display: none; }
+  .trail tr { border-bottom: 1px solid var(--line); padding: 6px 0; }
+  .trail td { border: 0; padding: 2px 0; }
+  .trail td:last-child::before { content: "Controlewaarde (sha256)"; display: block; color: var(--muted); font-size: 12px; }
+}
+
+.agent-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.agent-head button { min-height: 40px; margin: 4px 12px; padding: 6px 12px; background: none; color: var(--ink); border: 1px solid var(--line); font-size: 14px; }
+#conversation-status { margin: 0; padding-inline: 16px; color: var(--muted); font-size: 14px; }
+#conversation-status:not(:empty) { padding-block: 4px; }
 #log { flex: 1; overflow-y: auto; padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
 .msg { max-width: 94%; padding: 10px 12px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); overflow-wrap: anywhere; }
 .msg.user { align-self: flex-end; background: var(--accent); color: var(--accent-ink); border-color: transparent; }
 .msg p { margin: 0 0 8px; } .msg p:last-child { margin: 0; }
+.msg ul, .msg ol { margin: 0 0 8px; padding-left: 22px; } .msg ul:last-child, .msg ol:last-child { margin-bottom: 0; }
 .msg code { font: 13px ui-monospace, Menlo, monospace; background: var(--soft); padding: 1px 4px; border-radius: 4px; }
-.tool { align-self: flex-start; font-size: 14px; color: var(--muted); background: var(--soft); border-radius: 8px; padding: 6px 10px; overflow-wrap: anywhere; }
-.tool b { color: var(--ink); font-weight: 600; }
-.tool.refused { color: var(--warn); }
+.tool { align-self: flex-start; max-width: 94%; font-size: 14px; color: var(--muted); background: var(--soft); border-radius: 8px; padding: 6px 10px; overflow-wrap: anywhere; }
+.tool summary { cursor: pointer; }
+.tool.refused summary { color: var(--warn); }
+.tool dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 8px 0 0; font-size: 13px; }
+.tool dd { margin: 0; color: var(--ink); }
+.tool pre { margin: 8px 0 0; max-height: 240px; overflow: auto; white-space: pre-wrap; font: 12px ui-monospace, Menlo, monospace; color: var(--ink); }
 .busy { align-self: flex-start; color: var(--muted); font-size: 14px; }
 .starters { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .starters button { background: none; color: var(--accent); border: 1px solid var(--accent); text-align: left; }
@@ -59,23 +200,55 @@ button:disabled { opacity: .5; cursor: default; }
 <body>
 <header>
   <h1>Werkbank uitleg</h1>
-  <p id="meta">Laden…</p>
+  <p id="conn" role="status"></p>
+  <div class="menus">
+    <details class="menu">
+      <summary>Indeling</summary>
+      <div class="menu-body panels" role="group" aria-label="Panelen">
+        <div class="group" role="group" aria-label="Tonen">
+          <span class="group-label" aria-hidden="true">Tonen</span>
+          <button type="button" data-show="list" aria-pressed="true" aria-label="Casussen tonen">Casussen</button>
+          <button type="button" data-show="file" aria-pressed="true" aria-label="Brief tonen">Brief</button>
+          <button type="button" data-show="agent" aria-pressed="true" aria-label="Assistent tonen">Assistent</button>
+        </div>
+        <div class="group" role="group" aria-label="Alleen dit paneel">
+          <span class="group-label" aria-hidden="true">Alleen</span>
+          <button type="button" data-focus="list" aria-pressed="false" aria-label="Alleen casussen">Casussen</button>
+          <button type="button" data-focus="file" aria-pressed="false" aria-label="Alleen brief">Brief</button>
+          <button type="button" data-focus="agent" aria-pressed="false" aria-label="Alleen assistent">Assistent</button>
+        </div>
+        <button type="button" id="leave-focus" hidden>Vorige indeling</button>
+      </div>
+    </details>
+    <details class="menu">
+      <summary>Over</summary>
+      <div class="menu-body"><p id="meta">Laden…</p></div>
+    </details>
+  </div>
+  <span id="layout-note" class="note" role="status"></span>
 </header>
 <main>
   <section class="pane list" aria-labelledby="list-heading">
     <h2 id="list-heading">Casussen</h2>
     <ul id="cases"></ul>
   </section>
+  <div class="divider" id="divider-list" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Breedte van casussen"></div>
   <section class="pane file" aria-labelledby="file-heading">
+    <div class="file-head"><h2 id="file-heading"></h2><span id="file-badge" class="assembly-badge" hidden></span></div>
     <div class="tabs">
       <button id="tab-letter" aria-pressed="true">Brief</button>
-      <button id="tab-page" aria-pressed="false">Telefoonpagina</button>
-      <span id="file-heading"></span>
+      <button id="tab-slots" aria-pressed="false">Tekstvakken<span id="slots-count" class="count"></span></button>
+      <button id="tab-approvals" aria-pressed="false">Beoordeling</button>
+      <button id="tab-trail" aria-pressed="false">Spoor</button>
+      <button id="tab-page" aria-pressed="false" hidden>Telefoonpagina</button>
+      <span class="pane-head"><a id="page-link" class="pdf" target="_blank" rel="noopener noreferrer" title="Opent de brief als eigen pagina in een nieuw tabblad. Er wordt niets verstuurd." hidden>Open als pagina</a><a id="pdf-link" class="pdf" target="_blank" rel="noopener noreferrer" title="Opent in een nieuw tabblad. Er wordt niets verstuurd." hidden>Pdf</a></span>
     </div>
     <div id="stage" class="empty"></div>
   </section>
+  <div class="divider" id="divider-agent" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Breedte van assistent"></div>
   <section class="pane agent" aria-labelledby="agent-heading">
-    <h2 id="agent-heading">Assistent</h2>
+    <div class="agent-head"><h2 id="agent-heading">Assistent</h2><button id="new-chat" type="button" hidden>Nieuw gesprek</button></div>
+    <p id="conversation-status" role="status"></p>
     <div id="log" aria-live="polite"></div>
     <form id="form">
       <textarea id="input" rows="2" placeholder="Vraag iets, bijvoorbeeld: waarom is dit besluit genomen?" aria-label="Bericht aan de assistent"></textarea>
@@ -85,25 +258,116 @@ button:disabled { opacity: .5; cursor: default; }
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
-const log = $('log'), stage = $('stage'), meta = $('meta'), list = $('cases'), input = $('input'), sendButton = $('send');
+const log = $('log'), stage = $('stage'), meta = $('meta'), conn = $('conn'), list = $('cases'), input = $('input'), sendButton = $('send');
 const starters = ['Welke casussen zijn er?', 'Maak de brief voor Bert', 'Maak de brief voor Mees en zeg welke regel gold'];
 let seenLog = '', seenList = '', seenStage = '', tab = 'letter', selected = null, lastMade = null, cases = [], busy = false;
+let approvalsNow = null;
+const tabs = ['letter', 'slots', 'approvals', 'trail', 'page'];
+let conversationId = null, switchingChat = false, chatUncertain = false, sendingChat = false, stateEpoch = 0, pollingState = false;
+const newChat = $('new-chat'), conversationStatus = $('conversation-status');
+let pieces = [];
+let assemblies = [];
+const slotStatusLabel = {
+  missing: 'Tekstvak ontbreekt',
+  pending: 'Concept (nog niet getest)',
+  failed: 'Test niet geslaagd. Dit tekstvak komt niet in de brief.',
+  unavailable: 'De tests zijn niet uitgevoerd. Dit tekstvak komt niet in de brief.',
+  awaiting_approval: 'Wacht op beoordeling',
+  rejected: 'Tekst afgewezen',
+  ready: 'Klaar voor de brief',
+};
+const slotSubject = {
+  'initial-explanation': 'Uitleg in het kort',
+  'under-18': 'Leeftijd: jonger dan 18 jaar',
+  'rule-and-facts': 'Gegevens en toegepaste regel',
+  'next-steps': 'Mogelijke vervolgstappen',
+  'court-record-and-sole-holder': 'Gezag volgens het register van de rechtbank',
+};
+const levelChoices = { A2: 'A2: heel eenvoudig', B1: 'B1: eenvoudig', B2: 'B2: iets moeilijker' };
+// The bands of the reading formula itself; an indication, not a test and not a measured language level.
+const readingBand = (score) => (score >= 80 ? 'gemakkelijk' : score >= 70 ? 'vrij gemakkelijk' : score >= 60 ? 'gemiddeld' : score >= 50 ? 'vrij moeilijk' : score >= 30 ? 'moeilijk' : 'zeer moeilijk');
+const readingText = (r) => `Leesbaarheid (indicatie, geen test): ${readingBand(r.score)} · score ${r.score} · gemiddeld ${r.words_per_sentence} woorden per zin`;
+const wordingChoices = {
+  shorter: 'Maak de tekst korter',
+  simpler: 'Gebruik eenvoudigere woorden',
+  clearer_source: 'Leg duidelijker uit waar de informatie vandaan komt',
+  less_formal: 'Schrijf minder formeel',
+};
+const generateErrors = {
+  stale_revision: 'Deze versie is niet meer actueel. Bekijk de huidige versie.',
+  generation_in_progress: 'Er wordt al een concept gemaakt.',
+  action_not_allowed: 'Voor dit tekstvak kunt u nu geen concept maken.',
+  feedback_required: 'Kies eerst wat er aan de tekst moet veranderen.',
+  invalid_input: 'Dit verzoek is niet geldig. Bekijk de beschikbare opties.',
+  draft_unavailable: 'Het concept kon niet worden gemaakt.',
+  unsupported_draft_format: 'De werkbank kon het concept niet lezen.',
+  unchanged_wording: 'De tekst is niet veranderd. De vorige versie blijft afgewezen.',
+};
+const generationUncertain = 'We kunnen niet zien of het concept is gemaakt. Bekijk eerst de huidige status van dit tekstvak.';
+const generating = new Set(), generationReadback = new Set(), generationErrors = new Map(), chosenWording = new Map(), chosenLevel = new Map();
+const generationBusy = 'Concept maken en testen…';
+const caseName = (id) => id.charAt(0).toUpperCase() + id.slice(1);
+const revisionKey = (piece) => JSON.stringify([piece?.block_id, piece?.revision_id, piece?.status]);
+const isRuleSlot = (p) => p?.kind === 'rule_slot';
+const pieceKey = (p) => (isRuleSlot(p) ? p.block_id : p.case);
+// What stays open across the 800 ms refresh: the person's own choice per disclosure.
+const kept = new Map();
+// A slot's text with its placeholders marked; the server fills them per case, the workbench never sees the values.
+const slotText = (text) => esc(text).replace(/\{([^{}]*)\}/g, '<span class="ph" title="Wordt per casus ingevuld">$1</span>');
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const rich = (s) => esc(s).split(/\n{2,}/).map((p) => '<p>' + p
-  .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\n/g, '<br>') + '</p>').join('');
+const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
+// Renders exactly what the assistant's prompt allows: sentences, bold, code and short lists.
+function rich(s) {
+  const html = [];
+  let para = [], list = null;
+  const endPara = () => { if (para.length) html.push('<p>' + para.map(inline).join('<br>') + '</p>'); para = []; };
+  const endList = () => { if (list) html.push(`<${list.tag}>${list.items.join('')}</${list.tag}>`); list = null; };
+  for (const line of String(s).split('\n')) {
+    const item = line.match(/^\s*(?:[-*•]|(\d+)[.)])\s+(.*)$/);
+    if (item) {
+      endPara();
+      const tag = item[1] ? 'ol' : 'ul';
+      if (list?.tag !== tag) { endList(); list = { tag, items: [] }; }
+      list.items.push(`<li${item[1] ? ` value="${item[1]}"` : ''}>${inline(item[2])}</li>`);
+    } else if (line.trim()) { endList(); para.push(line); }
+    else endPara();
+  }
+  endPara(); endList();
+  return html.join('');
+}
+// What each step is called for the civil servant: while it runs, and once it is done.
+const steps = { list_cases: ['Casussen opzoeken', 'Casussen opgezocht'], make_letter: ['Brief maken', 'Brief gemaakt'], inspect_letter: ['Brief teruglezen', 'Brief teruggelezen'], read_trail: ['Spoor opzoeken', 'Spoor opgezocht'] };
+const pretty = (s) => { try { return JSON.stringify(JSON.parse(s), null, 2); } catch { return String(s ?? ''); } };
+const opened = new Set();
 const euro = (n) => '€ ' + n.toFixed(4).replace('.', ',');
 const title = (c) => c.heading ?? 'Casus ' + c.case[0].toUpperCase() + c.case.slice(1);
 
 function render(state) {
+  const nextChat = state.conversation_id ?? null;
+  if (conversationId && nextChat && nextChat !== conversationId) {
+    opened.clear();
+    seenLog = '';
+    lastMade = null;
+    input.value = '';
+    conversationStatus.textContent = '';
+  }
+  conversationId = nextChat;
   cases = state.cases;
+  approvalsNow = state.approvals ?? null;
+  pieces = state.pieces ?? [];
+  for (const id of generationReadback) generating.delete(id);
+  generationReadback.clear();
+  assemblies = state.assemblies ?? [];
   busy = Boolean(state.live?.run) || (state.inbox?.items?.length ?? 0) > 0;
   renderLog(state);
-  if (!selected) selected = (cases.find((c) => c.made) ?? cases[0])?.case ?? null;
+  if (!selected) selected = (cases.find((c) => c.made) ?? cases[0])?.case ?? (pieces[0] ? pieceKey(pieces[0]) : null);
   renderList();
   renderStage();
-  sendButton.disabled = busy;
+  if (tab === 'approvals') renderApprovals(approvalsNow);
+  updateChatControls();
   const cost = Object.values(state.usage?.models ?? {}).reduce((sum, m) => sum + (m.cost?.total ?? 0), 0);
+  conn.textContent = '';
   meta.textContent = `Model ${state.model} via GreenPT (EU), eigen server. Kosten tot nu toe ${euro(cost)}`;
 }
 
@@ -118,40 +382,267 @@ function renderLog(state) {
       if (block.type === 'text' && block.text.trim()) rows.push(`<div class="msg">${rich(block.text)}</div>`);
       if (block.type !== 'toolCall') continue;
       const result = results.get(block.id), d = result?.details ?? {};
-      const what = block.arguments?.case ? ` voor <b>${esc(block.arguments.case)}</b>` : '';
-      let tail = result ? '' : ' …';
-      if (d.rule) tail = ` → regel <b>${esc(d.rule)}</b>, besluit <b>${esc(d.decision)}</b>`;
-      if (d.refused) tail += `, geweigerd: ${esc(d.refused)}`;
-      if (result?.isError) tail = ' → mislukt';
-      rows.push(`<div class="tool${d.refused || result?.isError ? ' refused' : ''}">Stap: <b>${esc(block.name)}</b>${what}${tail}</div>`);
+      const who = block.arguments?.case ? ' voor ' + esc(String(block.arguments.case).replace(/^./, (c) => c.toUpperCase())) : '';
+      const [doing, did] = steps[block.name] ?? ['Stap uitvoeren', 'Stap uitgevoerd'];
+      let line = result ? did + who : doing + who + ' …';
+      if (d.refused) line = 'Geen brief gemaakt' + who;
+      if (result?.isError) line = doing + who + ' is mislukt';
+      // The plain line is what the civil servant reads; the call itself opens underneath.
+      const trace = [['Functie', block.name], ['Invoer', JSON.stringify(block.arguments ?? {})], ['Regel', d.rule], ['Besluit', d.decision], ['Geweigerd', d.refused]]
+        .filter(([, value]) => value).map(([label, value]) => `<dt>${label}</dt><dd>${esc(value)}</dd>`).join('');
+      const output = result ? `<pre>${esc(pretty(result.content?.[0]?.text))}</pre>` : '';
+      rows.push(`<details class="tool${d.refused || result?.isError ? ' refused' : ''}" data-step="${esc(block.id)}"><summary>${line}</summary><dl>${trace}</dl>${output}</details>`);
       if (d.shown) made = `${entry.id}:${d.shown.case}`;
     }
   }
   if (busy) rows.push('<div class="busy">De assistent werkt…</div>');
   if (!state.entries.length) rows.push('<div class="starters">' + starters.map((s) => `<button type="button" data-say="${esc(s)}">${esc(s)}</button>`).join('') + '</div>');
   const html = rows.join('');
-  if (html !== seenLog) { seenLog = html; log.innerHTML = html; log.scrollTop = log.scrollHeight; }
+  if (html !== seenLog) {
+    seenLog = html; log.innerHTML = html; log.scrollTop = log.scrollHeight;
+    for (const step of log.querySelectorAll('details')) step.open = opened.has(step.dataset.step);
+  }
   // A letter the assistant just produced opens in the middle, once.
   if (made && made !== lastMade) { if (lastMade !== null || !selected) selected = made.split(':')[1]; lastMade = made; seenStage = ''; }
   if (lastMade === null) lastMade = made ?? '';
 }
 
 function renderList() {
-  const html = cases.map((c) => `<li><button type="button" data-case="${esc(c.case)}" aria-current="${c.case === selected}">
-    <span class="case-name">${esc(title(c))}</span>
-    <span class="case-state${c.made ? ' made' : ''}">${c.made ? 'Brief gemaakt' : 'Nog geen brief'}</span>
-    ${c.made ? `<span class="case-facts">Regel ${esc(c.rule)}</span><span class="case-facts">Besluit ${esc(c.decision)}</span>` : ''}
-  </button></li>`).join('');
-  if (html !== seenList) { seenList = html; list.innerHTML = html; }
+  const html = cases.map((c) => {
+    const asm = assemblies.find((a) => a.case === c.case);
+    if (asm) {
+      const ready = asm.status === 'ready';
+      const done = (asm.slots ?? []).filter((s) => s.status === 'ready').length;
+      const total = (asm.slots ?? []).length;
+      const stateText = ready ? 'Brief klaar' : `${done} van ${total} tekstvakken goedgekeurd`;
+      return `<li><button type="button" data-case="${esc(c.case)}" aria-current="${c.case === selected}">
+        <span class="case-name">${esc(title(c))}</span>
+        <span class="case-state${ready ? ' made' : ''}">${esc(stateText)}</span>
+      </button></li>`;
+    }
+    return `<li><button type="button" data-case="${esc(c.case)}" aria-current="${c.case === selected}">
+      <span class="case-name">${esc(title(c))}</span>
+      <span class="case-state${c.made ? ' made' : ''}">${c.made ? 'Brief gemaakt' : 'Nog geen brief'}</span>
+      ${c.made ? `<span class="case-facts">Regel ${esc(c.rule)}</span><span class="case-facts">Besluit ${esc(c.decision)}</span>` : ''}
+    </button></li>`;
+  }).join('');
+  if (html !== seenList) {
+    const focusedCase = list.contains(document.activeElement) ? document.activeElement.dataset.case : null;
+    seenList = html;
+    list.innerHTML = html;
+    if (focusedCase) list.querySelector(`[data-case="${CSS.escape(focusedCase)}"]`)?.focus({ preventScroll: true });
+  }
+}
+
+function caseSlotHtml(s, caseId) {
+  const piece = pieces.find((p) => isRuleSlot(p) && p.block_id === s.block_key);
+  const action = piece?.action;
+  const on = generating.has(s.block_key);
+  const status = piece?.status ?? s.status;
+  const key = revisionKey(piece);
+  const otherCases = (piece?.applies_to ?? []).filter((id) => id !== caseId).map(caseName);
+  const refs = Object.entries(s.source_refs ?? {}).map(([id, ref]) => {
+    const label = ref?.label ?? id;
+    const url = typeof ref?.url === 'string' && /^https?:\/\//.test(ref.url) ? ref.url : null;
+    return url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>` : esc(label);
+  }).join(', ');
+  const subject = slotSubject[s.slot_id] ?? s.slot_id;
+  const field = `wording-${s.slot_id}`;
+  const wording = chosenWording.get(key);
+  const level = chosenLevel.get(s.block_key) ?? piece?.level ?? 'B1';
+  const error = generationErrors.get(key) ?? '';
+  const controls = action && ['generate', 'retry', 'revise'].includes(action.kind) ? `<form data-generate="${esc(s.block_key)}" aria-label="${esc(subject)}">
+    ${action.feedback_required ? `<label for="${esc(field)}">Wat moet anders aan de tekst?</label>
+      <span class="slot-meta" id="${esc(field)}-help">Kies wat er aan de tekst moet veranderen. De feiten en de uitkomst blijven hetzelfde.</span>
+      <select id="${esc(field)}" name="wording" aria-describedby="${esc(field)}-help" required${on ? ' disabled' : ''}><option value=""></option>${Object.entries(wordingChoices).map(([value, label]) => `<option value="${value}"${value === wording ? ' selected' : ''}>${label}</option>`).join('')}</select>` : ''}
+    ${piece?.authoring === 'live' ? `<label for="level-${esc(s.slot_id)}">Taalniveau</label>
+      <select id="level-${esc(s.slot_id)}" name="level"${on ? ' disabled' : ''}>${Object.entries(levelChoices).map(([value, label]) => `<option value="${value}"${value === level ? ' selected' : ''}>${label}</option>`).join('')}</select>` : ''}
+    <button type="submit"${on ? ' disabled' : ''}>${action.kind === 'retry' ? 'Probeer opnieuw' : action.kind === 'revise' ? 'Maak een nieuw concept' : 'Maak concepttekst'}</button>
+  </form>` : '';
+  const text = (piece?.sentences ?? []).map((row) => slotText(row.text)).join(' ');
+  const note = status === 'awaiting_approval' ? 'Dit tekstvak komt pas in de brief als de ambtenaar én de jurist deze versie goedkeuren.'
+    : status === 'rejected' ? (action?.feedback_required ? 'Deze versie is afgewezen. Kies wat er aan de tekst moet veranderen.' : piece?.authoring === 'pinned' ? 'Deze versie is afgewezen. Voor dit tekstvak is nog geen nieuwe tekst beschikbaar.' : 'Deze versie is afgewezen. Er is nog geen nieuw concept.') : '';
+  const facts = [
+    otherCases.length ? ['Ook gebruikt bij', esc(otherCases.join(', '))] : null,
+    refs ? ['Bronnen', refs] : null,
+    piece?.level ? ['Gevraagd taalniveau', esc(piece.level)] : null,
+    s.revision_id ? ['Versie', trailCode(s.revision_id)] : null,
+    s.version_sha256 ? ['Controlewaarde', trailCode(s.version_sha256)] : null,
+  ].filter(Boolean).map(([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`).join('');
+  return `<li data-slot="${esc(s.slot_id)}" data-block="${esc(s.block_key)}" data-status="${esc(status)}">
+    <div class="slot-head"><strong tabindex="-1">${esc(subject)}</strong><span class="assembly-badge ${status === 'ready' ? 'ok' : 'warn'}">${esc(slotStatusLabel[status] ?? status)}</span></div>
+    ${text ? `<p class="slot-text">${text}</p>` : ''}
+    ${note ? `<span class="slot-meta">${note}</span>` : ''}
+    ${status === 'awaiting_approval' ? '<button type="button" class="quiet" data-tab="approvals">Naar de beoordeling</button>' : ''}
+    ${controls}<p class="slot-message" role="status">${esc(error || (on ? generationBusy : ''))}</p>
+    ${facts ? `<details data-keep="slot:${esc(s.block_key)}"><summary>Details</summary><dl>${facts}</dl></details>` : ''}
+  </li>`;
+}
+
+// The Brief tab holds the letter alone: the approved preview, or where to look while it is still blocked.
+function renderLetter(asm, heading) {
+  const ready = asm.status === 'ready';
+  const previewKey = ready && asm.htmlUrl ? JSON.stringify([asm.case, asm.assembly_sha256, asm.htmlUrl]) : '';
+  const open = asm.slots.filter((slot) => slot.status !== 'ready').length;
+  const key = JSON.stringify(['letter', asm.case, previewKey, open]);
+  if (stage.dataset.assembly === key) return;
+  stage.dataset.assembly = key;
+  if (previewKey) { stage.className = 'letter-host'; stage.innerHTML = ''; appendApprovedPreview(asm, heading); return; }
+  stage.className = 'empty';
+  stage.innerHTML = `<p>Er is nog geen briefvoorbeeld. ${open} van de ${asm.slots.length} tekstvakken ${open === 1 ? 'is' : 'zijn'} nog niet klaar.</p><button type="button" data-tab="slots">Bekijk de tekstvakken</button>`;
+}
+
+function renderSlots(asm) {
+  const ready = asm.status === 'ready';
+  const key = JSON.stringify(['slots', asm.case]);
+  if (stage.dataset.assembly !== key) {
+    stage.dataset.assembly = key;
+    stage.className = 'slots-host';
+    stage.innerHTML = '<div class="assembly-bar"><div class="assembly-intro"></div><div class="assembly-slots"><ol></ol></div></div>';
+  }
+  const bar = stage.firstElementChild;
+  bar.dataset.assembly = asm.case;
+  bar.dataset.status = asm.status;
+  const intro = `<p>${ready ? `Alle ${asm.slots.length} tekstvakken zijn getest en door beide rollen goedgekeurd.` : 'Er is nog geen briefvoorbeeld. Deze tekstvakken ontbreken of zijn nog niet klaar:'}</p>
+    ${ready && asm.assembly_sha256 ? `<details data-keep="letter-hash:${esc(asm.case)}"><summary>Controlewaarde van de brief</summary>${trailCode(asm.assembly_sha256)}</details>` : ''}`;
+  const introduction = bar.firstElementChild;
+  if (introduction.dataset.sig !== intro) { introduction.dataset.sig = intro; introduction.innerHTML = intro; }
+  const rows = bar.querySelector('ol');
+  const remaining = new Set(rows.children);
+  let next = rows.firstElementChild;
+  for (const slot of asm.slots) {
+    const previous = [...remaining].find((row) => row.dataset.slot === slot.slot_id);
+    const html = caseSlotHtml(slot, asm.case);
+    let row = previous;
+    if (!previous || previous.dataset.sig !== html) {
+      const focused = previous?.contains(document.activeElement) ? document.activeElement : null;
+      const template = document.createElement('template');
+      template.innerHTML = html;
+      row = template.content.firstElementChild;
+      row.dataset.sig = html;
+      if (previous && previous === next) { previous.replaceWith(row); next = row; }
+      else rows.insertBefore(row, next);
+      if (focused) (row.querySelector(`form ${focused.tagName.toLowerCase()}:not(:disabled)`) ?? row.querySelector('strong')).focus({ preventScroll: true });
+    } else if (row !== next) rows.insertBefore(row, next);
+    remaining.delete(previous);
+    if (previous && previous !== row) previous.remove();
+    next = row.nextElementSibling;
+  }
+  for (const unused of remaining) unused.remove();
+  for (const d of bar.querySelectorAll('details[data-keep]')) d.open = kept.get(d.dataset.keep) ?? false;
+}
+
+stage.addEventListener('change', (event) => {
+  const field = event.target.closest('[data-generate] [name="wording"]');
+  if (!field) return;
+  const piece = pieces.find((p) => p.block_id === field.form.dataset.generate);
+  if (piece) chosenWording.set(revisionKey(piece), field.value);
+});
+stage.addEventListener('change', (event) => {
+  const field = event.target.closest('[data-generate] [name="level"]');
+  if (field) chosenLevel.set(field.form.dataset.generate, field.value);
+});
+
+stage.addEventListener('submit', async (event) => {
+  const form = event.target.closest('form[data-generate]');
+  if (!form) return;
+  event.preventDefault();
+  const piece = pieces.find((p) => p.block_id === form.dataset.generate);
+  const action = piece?.action;
+  if (!action || generating.has(piece.block_id)) return;
+  const wording = new FormData(form).get('wording');
+  if (action.feedback_required && !Object.hasOwn(wordingChoices, wording)) return;
+  const key = revisionKey(piece);
+  const body = { block_id: piece.block_id, expected_revision_id: action.expected_revision_id };
+  if (action.feedback_required) body.feedback = { wording };
+  const level = new FormData(form).get('level');
+  if (piece.authoring === 'live' && Object.hasOwn(levelChoices, level)) body.level = level;
+  generationErrors.delete(key);
+  generating.add(piece.block_id);
+  renderStage();
+  try {
+    const response = await fetch('/api/pieces/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const payload = await response.json();
+    if (!response.ok || payload.block_id !== piece.block_id) generationErrors.set(key, Object.hasOwn(generateErrors, payload.error) ? generateErrors[payload.error] : generationUncertain);
+  } catch { generationErrors.set(key, generationUncertain); }
+  finally {
+    // Ignore any state read started before this operation completed; state, not the POST alone, drives eligibility.
+    stateEpoch++;
+    generationReadback.add(piece.block_id);
+    renderStage();
+    await tick();
+  }
+});
+
+// Only decorate the approved, embedded HTML. The standalone and print routes stay unchanged.
+function appendApprovedPreview(asm, title) {
+  const frame = document.createElement('iframe');
+  frame.title = title;
+  frame.src = asm.htmlUrl;
+  frame.addEventListener('load', () => {
+    if (!frame.isConnected || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    try {
+      const doc = frame.contentDocument;
+      const main = doc?.querySelector('main');
+      if (!main || !doc.head) return;
+      const children = [...main.children];
+      const sections = children.filter((child) => child.matches('section[data-slot][data-version]'));
+      if (sections.length !== asm.slots.length || !sections.length || sections.some((section, i) =>
+        section.dataset.slot !== asm.slots[i].slot_id || section.dataset.version !== asm.slots[i].version_sha256)) return;
+      const style = doc.createElement('style');
+      style.textContent = `@keyframes bode-slot-arrival {
+        0% { visibility: hidden; opacity: 0; transform: translateY(7px); }
+        1% { visibility: visible; opacity: 0; }
+        100% { visibility: visible; opacity: 1; transform: none; }
+      }
+      @media screen and (prefers-reduced-motion: no-preference) {
+        ${sections.map((section, i) => `main > section[data-slot]:nth-child(${children.indexOf(section) + 1}) {
+          animation: bode-slot-arrival 260ms ease-out ${i * 230}ms backwards;
+        }`).join('\n')}
+      }`;
+      doc.head.append(style);
+    } catch { /* If the preview cannot be decorated, the approved document remains visible. */ }
+  }, { once: true });
+  stage.append(frame);
 }
 
 function renderStage() {
   const c = cases.find((row) => row.case === selected);
-  $('file-heading').textContent = c ? title(c) : '';
-  const url = c?.letterUrl ? (tab === 'letter' ? c.letterUrl : c.pageUrl) : '';
-  const key = `${selected}:${url}:${busy && !url}`;
+  const asm = c ? assemblies.find((a) => a.case === c.case) : null;
+  const piece = pieces.find((row) => pieceKey(row) === selected);
+  if (piece) {
+    const want = isRuleSlot(piece) ? 'approvals' : (tab === 'trail' || tab === 'approvals' ? tab : 'trail');
+    if (tab !== want) { tab = want; for (const other of tabs) $('tab-' + other)?.setAttribute('aria-pressed', String(other === tab)); }
+  }
+  if (tab === 'slots' && !asm) setTab('letter', false);
+  $('tab-letter').disabled = Boolean(piece);
+  $('tab-page').disabled = $('tab-page').hidden = Boolean(piece) || Boolean(asm && !c?.pageUrl);
+  $('tab-slots').disabled = $('tab-slots').hidden = !asm;
+  $('tab-trail').disabled = Boolean(piece && isRuleSlot(piece));
+  $('file-heading').textContent = c ? title(c) : piece ? pieceTitle(piece) : '';
+  const ready = asm?.status === 'ready';
+  const badge = $('file-badge');
+  badge.hidden = !asm;
+  if (asm) {
+    badge.textContent = ready ? 'Klaar voor voorbeeld' : 'Geblokkeerd';
+    badge.className = 'assembly-badge ' + (ready ? 'ok' : 'warn');
+    $('slots-count').textContent = `${asm.slots.filter((slot) => slot.status === 'ready').length}/${asm.slots.length}`;
+  } else $('slots-count').textContent = '';
+  // The letter's own page and its pdf belong to the Brief tab, and only once the letter is approved.
+  const links = { 'pdf-link': tab === 'letter' && (asm ? ready && asm.pdfUrl : c?.made && c.pdfUrl), 'page-link': tab === 'letter' && ready && `/brief/${asm.case}` };
+  for (const [id, href] of Object.entries(links)) {
+    $(id).hidden = !href;
+    if (href && $(id).getAttribute('href') !== href) $(id).href = href;
+  }
+  const url = c?.letterUrl && tab !== 'trail' ? (tab === 'letter' ? c.letterUrl : c.pageUrl) : '';
+  if (tab === 'letter' && asm) { seenStage = ''; renderLetter(asm, title(c)); return; }
+  if (tab === 'slots' && asm) { seenStage = ''; renderSlots(asm); return; }
+  const key = `${selected}:${tab}:${url}:${busy && !url}`;
   if (key === seenStage) return;
   seenStage = key;
+  delete stage.dataset.assembly;
+  if (tab === 'trail' && (c || piece)) { stage.className = 'trail-host'; stage.innerHTML = '<div class="trail" id="trail"><p class="none">Spoor laden…</p></div>'; trailSeen = ''; loadTrail(); return; }
+  if (tab === 'approvals') { stage.className = 'approvals-host'; stage.innerHTML = '<div class="trail approvals" id="approvals"></div>'; renderApprovals(approvalsNow); return; }
   if (url) { stage.className = ''; stage.innerHTML = `<iframe title="${esc(title(c))}" src="${esc(url)}"></iframe>`; return; }
   stage.className = 'empty';
   stage.innerHTML = !c ? 'Geen casussen gevonden.' : c.made
@@ -159,27 +650,529 @@ function renderStage() {
     : `<p>Voor ${esc(title(c))} is nog geen brief gemaakt.</p><button type="button" data-say="Maak de brief voor ${esc(c.case)}"${busy ? ' disabled' : ''}>Laat de assistent de brief maken</button>`;
 }
 
-for (const name of ['letter', 'page']) $('tab-' + name).addEventListener('click', () => {
+function setTab(name, draw = true) {
   tab = name;
-  for (const other of ['letter', 'page']) $('tab-' + other).setAttribute('aria-pressed', String(other === name));
-  renderStage();
-});
+  for (const other of tabs) $('tab-' + other).setAttribute('aria-pressed', String(other === name));
+  if (draw) renderStage();
+}
+for (const name of tabs) $('tab-' + name).addEventListener('click', () => setTab(name));
+stage.addEventListener('click', (event) => { const b = event.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
+stage.addEventListener('toggle', (event) => { const id = event.target.dataset?.keep; if (id) kept.set(id, event.target.open); }, true);
+document.addEventListener('click', (event) => { for (const menu of document.querySelectorAll('details.menu[open]')) if (!menu.contains(event.target)) menu.open = false; });
+log.addEventListener('toggle', (event) => { const id = event.target.dataset?.step; if (id) opened[event.target.open ? 'add' : 'delete'](id); }, true);
 list.addEventListener('click', (event) => { const b = event.target.closest('[data-case]'); if (b) { selected = b.dataset.case; renderList(); renderStage(); } });
 document.addEventListener('click', (event) => { const b = event.target.closest('[data-say]'); if (b && !busy) send(b.dataset.say); });
 
+function updateChatControls() {
+  const locked = switchingChat || chatUncertain || sendingChat;
+  sendButton.disabled = busy || locked;
+  input.readOnly = locked;
+  newChat.hidden = !conversationId;
+  newChat.disabled = !conversationId || busy || locked;
+}
+const postChat = (url, payload) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+async function getState() {
+  const response = await fetch('/api/state', { cache: 'no-store' });
+  if (!response.ok) throw new Error('state');
+  return response.json();
+}
 async function send(content) {
-  if (!content.trim()) return;
-  input.value = '';
-  await fetch('/api/message', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content }) });
-  tick();
+  if (sendButton.disabled || !content.trim()) return;
+  const before = conversationId;
+  sendingChat = true;
+  updateChatControls();
+  try {
+    const response = await postChat('/api/message', { content, ...(before ? { conversation_id: before } : {}) });
+    if (response.ok && before === conversationId && input.value === content) input.value = '';
+  } catch { conn.textContent = 'Geen verbinding met de werkbank.'; }
+  finally { sendingChat = false; updateChatControls(); tick(); }
 }
 $('form').addEventListener('submit', (event) => { event.preventDefault(); send(input.value); });
 input.addEventListener('keydown', (event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); send(input.value); } });
+newChat.addEventListener('click', async () => {
+  const before = conversationId;
+  if (!before || newChat.disabled) return;
+  switchingChat = true;
+  stateEpoch++;
+  conversationStatus.textContent = 'Nieuw gesprek starten…';
+  updateChatControls();
+  let status, expected;
+  try {
+    const response = await postChat('/api/conversations/new', { conversation_id: before });
+    status = response.status;
+    if (status === 201) expected = (await response.json()).conversation_id;
+  } catch { /* A failed response does not prove the switch did not happen. */ }
+  try {
+    const state = await getState();
+    render(state);
+    if (status === 201 && expected && expected !== before && state.conversation_id === expected) {
+      conversationStatus.textContent = 'Nieuw gesprek gestart. Beoordelingen en het spoor blijven bewaard.';
+    } else if (status === 409 && state.conversation_id === before) {
+      conversationStatus.textContent = 'Het nieuwe gesprek is niet gestart. U bent nog in dit gesprek.';
+    } else { chatUncertain = true; }
+  } catch { chatUncertain = true; }
+  if (chatUncertain) conversationStatus.textContent = 'We kunnen niet zien of het nieuwe gesprek is gestart. Vernieuw de pagina om te zien welk gesprek open is.';
+  switchingChat = false;
+  updateChatControls();
+});
 
 async function tick() {
-  try { render(await (await fetch('/api/state')).json()); } catch { meta.textContent = 'Geen verbinding met de werkbank.'; }
+  if (pollingState || switchingChat || chatUncertain) return;
+  pollingState = true;
+  const epoch = stateEpoch;
+  try {
+    const state = await getState();
+    if (epoch !== stateEpoch) return;
+    render(state);
+    if (tab === 'trail' && selected) loadTrail();
+  } catch { if (epoch === stateEpoch) conn.textContent = 'Geen verbinding met de werkbank.'; }
+  finally { pollingState = false; }
 }
 tick(); setInterval(tick, 800);
+
+
+// --- trail: what a case is based on and what was recorded for it, read from the server (no model call) ---
+// Copy: Klare Taal's final strings (C-50/M-525). Technical values are shown as stored.
+let trailSeen = '', trailBusy = false;
+const trailOpen = new Set();
+const ago = (ms) => {
+  const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
+  if (s < 60) return 'zojuist';
+  const m = Math.round(s / 60); if (m < 60) return `${m} min geleden`;
+  const h = Math.round(m / 60); if (h < 24) return `${h} uur geleden`;
+  return `${Math.round(h / 24)} dagen geleden`;
+};
+const stamp = (ms) => `<time datetime="${new Date(ms).toISOString()}" title="${esc(new Date(ms).toLocaleString('nl-NL'))}">${esc(ago(ms))}</time>`;
+const trailLink = (url, text) => (url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(text || url)}</a>` : '—');
+const trailCode = (value) => `<code>${esc(value)}</code>`;
+const trailRow = (label, value) => `<dt>${label}</dt><dd>${value}</dd>`;
+const evidenceName = { given: 'gegeven', title: 'titel' };
+// Evidence is a list of rule lines (Bert, Mees) or a short text (Nathan).
+const evidenceText = (e) => (Array.isArray(e) ? e.map((x) => `${esc(evidenceName[x.kind] ?? x.kind)} regel ${x.line}`).join(', ') : typeof e === 'string' ? esc(e) : '');
+const actionName = { letter_prepared: 'Briefvoorbeeld gemaakt', letter_refused: 'Systeem maakte geen brief', meaning_check: 'Controle van de betekenis', piece_draft: 'Concepttekst opgesteld', piece_test: 'Broncontroles voor het tekstvak' };
+const checkName = { pass: 'Controle geslaagd', person: 'Een persoon moet de tekst beoordelen', unavailable: 'Controle niet beschikbaar' };
+const testName = { pending: 'Nog geen uitslag van de broncontroles', passed: 'Broncontroles geslaagd', failed: 'Niet alle broncontroles zijn geslaagd', unavailable: 'Broncontroles niet beschikbaar' };
+const pieceTestNote = 'Het systeem controleert de bronversie en de verwijzingen bij elke zin. Een geslaagde controle zegt niet of de tekst hetzelfde betekent als de regel. Het is ook geen goedkeuring van een ambtenaar of jurist.';
+function trailHtml(data, name, piece = false) {
+  const input = data.input, rule = data.rule, notice = data.fixture_decision;
+  const files = Object.values(input?.files ?? {}), made = Object.values(input?.artifacts ?? {}), facts = input?.facts ?? [];
+  const inputSection = input ? `<section><h4>Invoer</h4><p>Dit komt uit fictieve testgegevens. Het zijn geen beslissingen die hier zijn vastgelegd.</p><dl>
+      ${trailRow('Testscenario', trailLink(input.fixture?.source, input.fixture?.id))}
+      ${trailRow('Verwachte uitkomst in de test', trailCode(input.fixture?.expected_outcome ?? '—'))}
+      ${trailRow('Vaste bronversie', trailCode(input.fixture?.commit ?? '—'))}
+      ${trailRow('Vermelding in het Algoritmeregister', trailLink(input.registration_url, 'Algoritmeregister'))}
+      ${input.projection_sha256 ? trailRow('Controlewaarde van de geselecteerde testgegevens', trailCode(input.projection_sha256)) : ''}</dl>
+    ${files.length + made.length ? `<details data-trail="files"><summary>Bestanden en controlewaarden (${files.length + made.length})</summary><table><thead><tr><th>Bestand</th><th>Controlewaarde (sha256)</th></tr></thead><tbody>
+      ${files.map((f) => `<tr><td>${trailCode(f.path)}</td><td>${trailCode(f.sha256)}</td></tr>`).join('')}
+      ${made.map((f) => `<tr><td>${trailCode(f.file)}<span class="tag">gemaakt</span></td><td>${trailCode(f.sha256)}</td></tr>`).join('')}
+    </tbody></table></details>` : ''}
+    <details data-trail="facts"><summary>Feiten uit de test (${facts.length})</summary><ul>
+      ${facts.map((f) => `<li>${trailCode(f.id)} ${trailLink(f.source, 'bron')}${f.field ? ` · veld ${trailCode(f.field)}` : ''}${evidenceText(f.evidence) ? ` · ${evidenceText(f.evidence)}` : ''}</li>`).join('')}
+    </ul></details>
+    ${notice ? (piece ? '<h5>Gemeentelijk besluit</h5><p>In dit voorbeeld is er geen gemeentelijk besluit.</p>' : `<h5>Besluit in de fictieve brief</h5><p>${notice.kind === 'fictional_municipal_notice' && notice.result ? 'Dit gemeentelijke besluit komt uit de testgegevens. Niemand heeft het in deze werkbank genomen.' : 'In dit voorbeeld is er nog geen gemeentelijk besluit. De fictieve brief gaat over de aanvraag.'}</p><dl>${trailRow('Uitkomst', notice.result ? trailCode(notice.result) : '—')}${trailRow('Bron', trailCode(notice.source ?? '—'))}</dl>`) : ''}
+  </section>` : '<section><h4>Invoer</h4><p class="none">Er is nog geen invoer vastgelegd voor deze casus.</p></section>';
+  const ruleSection = rule ? `<section><h4>Regel</h4><p>Dit is de toegepaste regel, uit één vaste versie van de bron.</p><dl>${trailRow('Regel', trailCode(rule.id))}${trailRow('Bron', trailLink(rule.source, rule.source))}${trailRow('Vaste bronversie', trailCode(rule.commit))}</dl></section>`
+    : '<section><h4>Regel</h4><p class="none">Geen regel vastgelegd.</p></section>';
+  const systemRows = (data.system_actions ?? []).map((e) => {
+    const meta = [`${stamp(e.recorded_at_ms)} · Kenmerk ${trailCode(e.id)}`];
+    const piece = e.action === 'piece_draft' || e.action === 'piece_test';
+    if (e.action === 'meaning_check') {
+      meta.push(`${esc(checkName[e.check_status] ?? e.check_status)} (${trailCode(e.check_status)})`);
+      if (e.version_sha256) meta.push(`Controlewaarde van deze versie: ${trailCode(e.version_sha256)}`);
+    } else if (piece) {
+      meta.push(`${esc(testName[e.test_status] ?? e.test_status)} (${trailCode(e.test_status)})`);
+      if (e.revision_id) meta.push(`Versie ${trailCode(e.revision_id)}`);
+      if (e.level) meta.push(`Gevraagd taalniveau ${esc(e.level)}`);
+      if (e.version_sha256) meta.push(`Controlewaarde van deze versie: ${trailCode(e.version_sha256)}`);
+    } else if (e.case_sha256 || e.audit_sha256) {
+      meta.push(`casusbestand ${trailCode(e.case_sha256)}`, `auditbestand ${trailCode(e.audit_sha256)}`);
+    }
+    if (e.action === 'meaning_check' || piece) {
+      meta.push(e.review_request_id ? `Beoordeling gevraagd (${trailCode(e.review_request_id)})` : 'Geen beoordeling gevraagd');
+    }
+    return `<li><b>${esc(actionName[e.action] ?? e.action)}</b>${meta.map((line) => `<span class="meta">${line}</span>`).join('')}${e.action === 'piece_test' ? `<span class="meta note">${pieceTestNote}</span>` : ''}</li>`;
+  });
+  const humanTitle = { ambtenaar: { approve: 'Ambtenaar keurde deze versie goed', reject: 'Ambtenaar wees deze versie af' }, jurist: { approve: 'Jurist keurde deze versie goed', reject: 'Jurist wees deze versie af' } };
+  const humanRows = (data.human_decisions ?? []).map((e) => `<li><b>${esc(humanTitle[e.role]?.[e.decision] ?? `${e.role} ${e.decision}`)}</b>${e.demo_only ? '<span class="tag">Demo</span>' : ''}<span class="meta">${stamp(e.recorded_at_ms)} · aanvraag ${trailCode(e.request_id)}</span><span class="meta">Controlewaarde van deze versie: ${trailCode(e.version_sha256)}</span></li>`);
+  return `<h3>Spoor van ${esc(name)}</h3><p class="lead">Welke gegevens en regel zijn gebruikt? Wat is er vastgelegd?</p>${inputSection}${ruleSection}
+    <section><h4>Acties van het systeem</h4><p>Hier staat wat het systeem zelf heeft gedaan of tegengehouden.</p>${systemRows.length ? `<ol>${systemRows.join('')}</ol>` : '<p class="none">Nog geen acties vastgelegd.</p>'}</section>
+    <section><h4>Beslissingen van mensen</h4><p>Hier staan alleen beoordelingen die een ambtenaar of jurist in deze werkbank heeft vastgelegd.</p>${humanRows.length ? `<ol>${humanRows.join('')}</ol>` : '<p class="none">Nog geen beoordelingen door mensen vastgelegd.</p>'}</section>`;
+}
+// --- pieces: a typed item for a text piece in test. It has no letter; its trail is read through the same route.
+const pieceName = (id) => id.charAt(0).toUpperCase() + id.slice(1);
+const pieceTitle = (p) => (isRuleSlot(p) ? `${p.rule_id} · ${p.slot_id}` : `Tekstvak voor ${pieceName(p.case)}`);
+async function loadTrail() {
+  const c = selected;
+  if (!c || trailBusy) return;
+  trailBusy = true;
+  const el = () => (tab === 'trail' && c === selected ? $('trail') : null);
+  try {
+    const response = await fetch('/api/trail?case=' + encodeURIComponent(c));
+    if (!response.ok) throw new Error(String(response.status));
+    const row = cases.find((item) => item.case === c), piece = pieces.find((item) => item.case === c);
+    const html = trailHtml(await response.json(), row ? title(row) : piece ? pieceTitle(piece) : c, Boolean(piece));
+    if (el() && html !== trailSeen) {
+      const top = stage.scrollTop;
+      trailSeen = html; el().innerHTML = html; stage.scrollTop = top;
+      for (const d of el().querySelectorAll('details')) d.open = trailOpen.has(d.dataset.trail);
+    }
+  } catch {
+    if (el()) { trailSeen = ''; el().innerHTML = '<p class="none">Het spoor kon niet worden geladen.</p>'; }
+  }
+  trailBusy = false;
+}
+stage.addEventListener('toggle', (event) => { const id = event.target.dataset?.trail; if (id) trailOpen[event.target.open ? 'add' : 'delete'](id); }, true);
+
+
+
+// --- approvals: two role cards per request. A person decides on the card of their role; the agent has no way to answer a card.
+const approvalRoles = ['ambtenaar', 'jurist'];
+const cardTitle = { ambtenaar: 'Beoordeling door een ambtenaar', jurist: 'Beoordeling door een jurist' };
+const decisionTitle = { approve: 'Goedgekeurd voor deze versie', reject: 'Afgewezen voor deze versie' };
+const staleText = 'Deze versie is gewijzigd. Open de nieuwe versie om die te beoordelen.';
+const staleAloneText = 'Deze versie is niet meer actief. Er is geen nieuwere versie om te beoordelen.';
+const approvalMessage = {
+  0: 'Geen verbinding met de werkbank.',
+  409: 'Voor deze rol is al een andere beslissing over deze versie vastgelegd.',
+  500: 'We weten niet of uw beslissing is opgeslagen. Kijk eerst in het Spoor voordat u het opnieuw probeert.',
+  other: 'De beslissing is niet opgeslagen.',
+};
+const meaningNote = 'Een mens moet de betekenis van deze tekst beoordelen. Deze beoordeling geeft geen toestemming om de tekst in een brief te gebruiken.';
+// Only for a check that is recorded as unavailable with zero attempts: it did not run.
+const meaningNotPerformed = 'De betekeniscontrole is niet uitgevoerd. De controle was niet beschikbaar.';
+// Final copy from Klare Taal (M-585).
+const pieceCopy = {
+  heading: 'Tekstvak ter beoordeling',
+  note: 'Een ambtenaar en een jurist vergelijken deze versie elk met de bronnen. Het voorbeeld gaat pas open als de broncontroles zijn geslaagd en beiden deze versie hebben goedgekeurd. Dit is een voorbeeld van het tekstvak, geen brief.',
+  details: 'Informatie over het tekstvak',
+  refs: 'Bronverwijzingen',
+  previewHtml: 'Voorbeeld van het tekstvak openen',
+  previewPdf: 'Voorbeeld van het tekstvak als pdf',
+  // Final copy from Klare Taal (M-606).
+  noLink: 'Bronlink niet beschikbaar',
+  advisory: 'Optionele betekeniscontrole',
+  advisoryNotRun: 'Niet uitgevoerd: de controle was niet beschikbaar.',
+  advisoryUnavailable: 'Niet beschikbaar',
+  advisoryHelp: 'Deze controle is niet nodig om het voorbeeld te openen. Een ambtenaar en een jurist beoordelen zelf of de tekst klopt met de bronnen.',
+};
+// The label of each pinned reference, by source id (M-606).
+const pieceRefLabels = {
+  'nathan-minor': 'Leeftijd in de test',
+  'nathan-parent-1': 'Ouder in de test',
+  'nathan-indicator-meaning': 'Uitleg over het gezagsgegeven',
+  'nathan-authority-rule': 'Toegepaste regel over gezag',
+  'nathan-recorded-indicator': 'Gezagsgegeven in de test',
+  'nathan-recorded-outcome': 'Uitkomst van de gezagscheck in de test',
+};
+// Only the exact URL the server catalog holds for this id is ever linked; anything else is shown as text.
+const pinnedUrl = (catalog, id) => {
+  const value = catalog && Object.hasOwn(catalog, id) ? catalog[id] : null;
+  if (typeof value !== 'string') return null;
+  try { return ['https:', 'http:'].includes(new URL(value).protocol) ? value : null; } catch { return null; }
+};
+const pieceRef = (catalog, id) => {
+  const label = pieceRefLabels[id] ?? id;
+  const url = pinnedUrl(catalog, id);
+  return url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`
+    : `<span class="noref">${esc(label)}</span> <span class="noref">${pieceCopy.noLink}</span>`;
+};
+// The optional meaning check, in its own row: "not run" only where the receipt proves it.
+const pieceAdvisory = (piece) => {
+  const receipt = (piece?.tests ?? []).find((test) => test.id === 'meaning_advisory');
+  if (receipt?.status !== 'unavailable') return '';
+  const status = receipt.reason === 'not_run_no_authorized_transport' ? pieceCopy.advisoryNotRun : pieceCopy.advisoryUnavailable;
+  return `<span class="advisory-status">${esc(status)}</span><span class="help">${esc(pieceCopy.advisoryHelp)}</span>`;
+};
+// The preview follows the note: every required source check passed, and both roles approved this exact version.
+const sourceChecksPassed = (item) => item?.test_status === 'passed' && (item.required_tests ?? []).length > 0
+  && item.required_tests.every((id) => (item.tests ?? []).some((test) => test.id === id && test.status === 'passed' && !test.reference_only));
+const approvalKind = (request) => (!request.purpose ? 'practice' : request.purpose === 'rule_slot_review' ? 'rule_slot' : request.purpose === 'piece_review' ? 'piece' : 'meaning');
+const statePiece = (request) => (request.purpose === 'rule_slot_review'
+  ? pieces.find((p) => isRuleSlot(p) && p.block_id === request.block_id && p.revision_id === request.revision_id
+      && p.version_sha256 === request.version_sha256 && p.review_request_id === request.id) ?? null
+  : pieces.find((p) => p.case === request.case && p.revision_id === request.revision_id) ?? null);
+const ruleSlotRefHtml = (targets, id) => targets.map((target) => {
+  const src = target.sources?.[id];
+  const label = `${target.case}: ${src?.label ?? id}`;
+  const url = typeof src?.url === 'string' && /^https?:\/\//.test(src.url) ? src.url : null;
+  return url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`
+    : `<span class="noref">${esc(label)} (${esc(pieceCopy.noLink)})</span>`;
+}).join(', ');
+const ruleSlotSourceHtml = (target, id) => {
+  const src = target.sources?.[id];
+  const label = pieceRefLabels[src?.label] ?? src?.label ?? id;
+  const url = typeof src?.url === 'string' && /^https?:\/\//.test(src.url) ? src.url : null;
+  return `<span class="src"><b>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>` : esc(label)}</b>${esc(src?.detail ?? '')}</span>`;
+};
+const approvalTitle = (request, piece) => {
+  const kind = approvalKind(request);
+  return kind === 'practice' ? 'Vaste voorbeeldtekst' : kind === 'meaning' ? 'Tekst ter beoordeling'
+    : kind === 'rule_slot' ? (slotSubject[piece?.slot_id ?? request.block_id.split('/').at(-1)] ?? request.block_id) : pieceCopy.heading;
+};
+// The one-line state of a request: what its closed disclosure shows.
+const approvalState = (request) => {
+  const made = approvalRoles.map((role) => request.decisions?.[role]?.decision ?? null);
+  if (!request.current) return ['Oude versie', 'warn'];
+  if (made.includes('reject')) return ['Afgewezen', 'warn'];
+  if (made.every((decision) => decision === 'approve')) return ['Goedgekeurd', 'ok'];
+  return [made.some(Boolean) ? '1 van 2 beoordeeld' : 'Wacht op beoordeling', 'warn'];
+};
+const approvalHead = (request) => {
+  const kind = approvalKind(request);
+  const piece = kind === 'piece' || kind === 'rule_slot' ? statePiece(request) : null;
+  const notPerformed = kind === 'meaning' && request.check_status === 'unavailable' && request.attempts === 0;
+  const notes = kind === 'practice' ? ['U oefent met een vaste voorbeeldtekst. Ook als beide rollen deze versie goedkeuren, komt deze tekst niet in een brief.']
+    : kind === 'meaning' ? [meaningNote, ...(notPerformed ? [meaningNotPerformed] : [])]
+    : kind === 'rule_slot' ? ['De automatische tests zijn geslaagd. Ze controleren niet of de tekst hetzelfde zegt als de bron. Dat controleert u: lees de tekst en vergelijk die met de bronnen.']
+    : [pieceCopy.note];
+  const both = approvalRoles.every((role) => request.decisions?.[role]?.decision === 'approve');
+  const preview = kind === 'piece' && request.current && both && piece?.render_eligible && sourceChecksPassed(piece)
+    ? `<p class="actions"><a class="preview" href="/api/pieces/${esc(request.case)}/preview.html" target="_blank" rel="noopener noreferrer">${pieceCopy.previewHtml}</a><a class="preview" href="/api/pieces/${esc(request.case)}/preview.pdf" target="_blank" rel="noopener noreferrer">${pieceCopy.previewPdf}</a></p>` : '';
+  let details = '';
+  if (kind === 'meaning') {
+    details = `<details><summary>Informatie over de controle</summary><dl>${trailRow('Regel', trailCode(request.source?.rule_id))}${trailRow('Bron', (request.source?.urls ?? []).map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a>`).join('<br>') || '—')}${trailRow('Feiten', trailCode(request.source?.facts_sha256))}${trailRow('Controle', trailCode(request.source?.checker_lock_sha256))}</dl></details>`;
+  } else if (kind === 'rule_slot') {
+    const sentences = request.version?.sentences ?? piece?.sentences ?? [];
+    const targets = request.version?.targets ?? piece?.targets ?? [];
+    const targetCases = [...new Set(targets.map((t) => t.case))].join(', ') || '—';
+    details = `<details><summary>${pieceCopy.details}</summary><dl>${trailRow('Tekstvak', trailCode(request.block_id))}${trailRow('Casussen', esc(targetCases))}${trailRow('Zinnen', `<ol class="sentences">${sentences.map((sentence) => `<li>${esc(sentence.text)}<span class="meta">${pieceCopy.refs}: ${(sentence.source_ids ?? []).map((id) => ruleSlotRefHtml(targets, id)).join(', ')}</span></li>`).join('')}</ol>`)}${trailRow('Broncontroles', `<ul class="receipts">${(piece?.tests ?? []).map((t) => `<li>${trailCode(t.id)} ${trailCode(t.status)} ${trailCode(t.reason)}</li>`).join('') || '<li>—</li>'}</ul>`)}${trailRow(pieceCopy.advisory, `<span class="advisory"><span class="advisory-status">${esc(pieceCopy.advisoryUnavailable)}</span><span class="help">${esc(pieceCopy.advisoryHelp)}</span></span>`)}</dl></details>`;
+  } else if (kind === 'piece') {
+    details = `<details><summary>${pieceCopy.details}</summary><dl>${trailRow('Regel', trailCode(piece?.rule_id))}${trailRow('Bron', request.source ? `${trailCode(request.source.fixture)} · ${trailCode(request.source.commit)}` : '—')}${trailRow('Zinnen', `<ol class="sentences">${(request.sentences ?? []).map((sentence) => `<li>${esc(sentence.text)}<span class="meta">${pieceCopy.refs}: ${(sentence.source_ids ?? []).map((id) => pieceRef(request.source?.catalog, id)).join(', ')}</span></li>`).join('')}</ol>`)}${trailRow('Broncontroles', `<ul class="receipts">${(request.required_tests ?? []).map((id) => { const receipt = (piece?.tests ?? []).find((t) => t.id === id); return `<li>${trailCode(id)}${receipt ? ` ${trailCode(receipt.status)} ${trailCode(receipt.reason)}` : ''}</li>`; }).join('')}</ul>`)}${(() => { const advisory = pieceAdvisory(piece); return advisory ? trailRow(pieceCopy.advisory, `<span class="advisory">${advisory}</span>`) : ''; })()}</dl></details>`;
+  }
+  // Per sentence: the source of the selected case above the text it became, so a reviewer can compare the two.
+  const targets = request.version?.targets ?? [], sentences = request.version?.sentences ?? [];
+  const target = kind === 'rule_slot' && sentences.length ? targets.find((t) => t.case === selected) ?? targets[0] : null;
+  const targetCase = target && cases.find((c) => c.case === target.case);
+  const inputs = target ? piece?.inputs : null;
+  const claim = (sentence) => { const row = (inputs?.claims ?? []).find((item) => item.id === sentence.id); return row ? `<span class="src"><b>Gevraagde bewering</b>${esc(row.claim)}</span>` : ''; };
+  const pairs = target ? `${inputs ? `<p class="meta">Invoer voor het model: de openbare regels</p><ul class="clauses">${inputs.public_clauses.map((clause) => `<li>${esc(clause)}</li>`).join('')}</ul>` : ''}
+    <p class="meta">${inputs ? 'Per zin: eerst de gevraagde bewering en de bronnen' : 'Per zin: eerst de bron'} (${esc(targetCase ? title(targetCase) : target.case)}), daaronder de tekst${inputs ? ' van het model' : ''}.</p>
+    <ol class="pairs">${sentences.map((sentence) => `<li>${claim(sentence)}${(sentence.source_ids ?? []).map((id) => ruleSlotSourceHtml(target, id)).join('')}<span class="out">${slotText(sentence.text)}</span></li>`).join('')}</ol>
+    ${piece?.level || piece?.readability ? `<p class="meta">${[piece.level ? `Gevraagd taalniveau: ${esc(piece.level)}` : '', piece.readability ? readingText(piece.readability) : ''].filter(Boolean).join(' · ')}</p>` : ''}` : '';
+  // The whole text shows on its own only where the sentences above do not already spell it out.
+  const whole = target && sentences.map((sentence) => sentence.text).join(' ') === request.text ? '' : `<blockquote>${esc(request.text)}</blockquote>`;
+  return `${pairs}${whole}
+    ${notes.map((note) => `<p>${esc(note)}</p>`).join('')}
+    <p>Beide beoordelingen gelden alleen voor deze versie van de tekst.</p>
+    ${preview}${details}`;
+};
+const approvalCard = (request, role, newer) => {
+  const saved = request.decisions?.[role] ?? null;
+  const usable = request.current && !saved;
+  return `<h5>${cardTitle[role]}</h5>
+    <p class="status" data-saved="${saved ? esc(saved.decision) : ''}">${esc(saved ? decisionTitle[saved.decision] ?? saved.decision : 'Wacht op beoordeling')}</p>
+    ${saved ? `<p class="meta">${stamp(saved.recorded_at_ms)}</p>` : ''}
+    ${request.current ? '' : `<p class="stale">${newer ? staleText : staleAloneText}</p>${newer ? '<button type="button" class="quiet" data-open="' + esc(newer.id) + '">Open de nieuwe versie</button>' : ''}`}
+    ${usable ? `<div class="actions"><button type="button" data-decide="approve">Deze versie goedkeuren</button><button type="button" class="quiet" data-decide="reject">Deze versie afwijzen</button></div>` : ''}
+    <p class="msg" role="alert"></p>`;
+};
+function renderApprovals(approvals) {
+  const host = $('approvals');
+  if (!host) return;
+  const matchesSelected = (r) => r.block_id === selected || r.case === selected || (r.purpose === 'rule_slot_review' && (r.version?.targets ?? []).some((t) => t.case === selected));
+  // Only the cards of the selected case or text piece show; a text piece that serves several cases shows under each.
+  const requests = (approvals?.requests ?? []).filter((r) => !selected || matchesSelected(r));
+  const top = JSON.stringify([requests.map((r) => r.id), selected]);
+  if (host.dataset.top !== top) {
+    host.dataset.top = top;
+    const scope = cases.find((c) => c.case === selected);
+    host.innerHTML = `<h3>Beoordeling${scope ? ': ' + esc(title(scope)) : ''}</h3><p class="lead">Dit is een demo. De werkbank controleert niet wie u bent.</p>` +
+      (requests.length ? '' : '<p class="none">Er zijn nog geen beoordelingskaarten.</p><button type="button" data-say="Open de twee beoordelingskaarten">Vraag oefenkaarten aan</button>');
+    for (const request of requests) {
+      // Open by default only where a decision is still asked; a person's own choice wins after that.
+      const waiting = request.current && !approvalRoles.every((role) => request.decisions?.[role]);
+      host.insertAdjacentHTML('beforeend', `<details class="approval" data-request="${esc(request.id)}" data-keep="request:${esc(request.id)}"${kept.get('request:' + request.id) ?? waiting ? ' open' : ''}><summary></summary><div class="head"></div><div class="cards"></div></details>`);
+    }
+  }
+  // Only the part whose state changed is rebuilt, so the 800 ms refresh never takes focus from a card.
+  for (const request of requests) {
+    const section = host.querySelector(`[data-request="${CSS.escape(request.id)}"]`);
+    const piece = request.purpose === 'piece_review' || request.purpose === 'rule_slot_review' ? statePiece(request) : null;
+    const head = JSON.stringify([request.text, request.version_sha256, request.purpose ?? null, request.current, request.source ?? null,
+      request.check_status ?? null, request.attempts ?? null, request.revision_id ?? null,
+      approvalRoles.map((role) => request.decisions?.[role]?.decision ?? null), piece?.render_eligible ?? null, piece?.test_status ?? null, (piece?.tests ?? []).map((t) => [t.id, t.status, t.reason])]);
+    if (section.dataset.head !== head) { section.dataset.head = head; section.querySelector('.head').innerHTML = approvalHead(request); }
+    const [stateText, tone] = approvalState(request);
+    const line = `<span>${esc(approvalTitle(request, piece))}</span><span class="assembly-badge ${tone}">${esc(stateText)}</span>`;
+    const summary = section.querySelector('summary');
+    if (summary.dataset.sig !== line) { summary.dataset.sig = line; summary.innerHTML = line; }
+    for (const role of approvalRoles) {
+      let card = section.querySelector(`[data-role="${role}"]`);
+      if (!card) { section.querySelector('.cards').insertAdjacentHTML('beforeend', `<article class="card" data-role="${role}" tabindex="-1"></article>`); card = section.querySelector(`[data-role="${role}"]`); }
+      const newer = request.current ? null : requests.find((r) => r.current && r.id !== request.id && r.purpose === request.purpose
+        && (request.purpose === 'rule_slot_review' ? r.block_id === request.block_id : r.case === request.case)) ?? null;
+      const sig = JSON.stringify([request.current, request.decisions?.[role] ?? null, newer?.id ?? null]);
+      if (card.dataset.sig !== sig) { card.dataset.sig = sig; card.innerHTML = approvalCard(request, role, newer); }
+    }
+  }
+}
+stage.addEventListener('click', async (event) => {
+  const open = event.target.closest('[data-open]');
+  if (open) {
+    const target = $('approvals')?.querySelector(`[data-request="${CSS.escape(open.dataset.open)}"]`);
+    if (target) { target.open = true; target.scrollIntoView({ block: 'start' }); target.querySelector('summary')?.focus(); }
+    return;
+  }
+  const b = event.target.closest('[data-decide]');
+  if (!b) return;
+  const card = b.closest('[data-role]'), section = b.closest('[data-request]');
+  const request = (approvalsNow?.requests ?? []).find((r) => r.id === section?.dataset.request);
+  const msg = card?.querySelector('.msg');
+  if (!request || !card || !msg) return;
+  const role = card.dataset.role;
+  for (const el of card.querySelectorAll('button')) el.disabled = true;
+  let status = 0, payload = null;
+  try {
+    const response = await fetch('/api/approvals/decision', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ request_id: request.id, version_sha256: request.version_sha256, decision: b.dataset.decide, role }),
+    });
+    status = response.status; payload = await response.json().catch(() => null);
+  } catch { status = 0; }
+  if (status === 200 && payload?.request) {
+    msg.textContent = '';
+  } else {
+    msg.textContent = status === 409 && payload?.error === 'stale_version' ? staleText : approvalMessage[status] ?? approvalMessage.other;
+    for (const el of card.querySelectorAll('button')) el.disabled = false;
+  }
+  tick();
+  card.focus();
+});
+
+// Panel layout: show or hide each pane, show one alone, and size them with the splitters.
+// Nothing here rebuilds the letter iframe or the chat; it only toggles `hidden` and CSS sizes.
+const main = document.querySelector('main');
+const panes = { list: document.querySelector('.pane.list'), file: document.querySelector('.pane.file'), agent: document.querySelector('.pane.agent') };
+const splitters = { list: $('divider-list'), agent: $('divider-agent') };
+const panelName = { list: 'casussen', file: 'brief', agent: 'assistent' };
+const MIN = { list: 200, agent: 280, file: 320, listH: 120, fileH: 240 };
+const DEFAULT = { list: 280, agent: 420 };
+const SPLIT = 10;
+const layout = { shown: { list: true, file: true, agent: true }, focus: null, saved: null, list: DEFAULT.list, agent: DEFAULT.agent, listH: null, fileH: null };
+const field = { list: 'list', agent: 'agent', listH: 'listH', fileH: 'fileH' };
+
+const isRow = () => getComputedStyle(main).flexDirection.startsWith('row');
+// In a row a splitter sizes the pane on its own side; in a column it sizes the pane above it.
+const sized = (key) => (isRow() ? key : key === 'list' ? 'listH' : 'fileH');
+const sizeOf = (which) => ({
+  list: layout.list, agent: layout.agent,
+  listH: layout.listH ?? panes.list.getBoundingClientRect().height,
+  fileH: layout.fileH ?? panes.file.getBoundingClientRect().height,
+}[which]);
+function limits(which) {
+  const min = which === 'list' ? MIN.list : which === 'agent' ? MIN.agent : which === 'listH' ? MIN.listH : MIN.fileH;
+  if (!isRow()) return { min, max: Math.max(min, 1200) };
+  const other = which === 'list' ? (layout.shown.agent ? layout.agent + SPLIT : 0) : (layout.shown.list ? layout.list + SPLIT : 0);
+  return { min, max: Math.max(min, main.clientWidth - MIN.file - other - SPLIT) };
+}
+function setSize(which, value) {
+  const { min, max } = limits(which);
+  layout[field[which]] = Math.round(Math.min(max, Math.max(min, value)));
+  applyLayout();
+}
+function describeSplitters() {
+  const row = isRow();
+  const what = { list: row ? 'Breedte van casussen' : 'Hoogte van casussen', agent: row ? 'Breedte van assistent' : 'Hoogte van brief' };
+  for (const [key, el] of Object.entries(splitters)) {
+    if (el.hidden) continue;
+    const which = sized(key), { min, max } = limits(which);
+    el.setAttribute('aria-orientation', row ? 'vertical' : 'horizontal');
+    el.setAttribute('aria-label', what[key]);
+    el.setAttribute('aria-valuemin', String(min));
+    el.setAttribute('aria-valuemax', String(Math.round(max)));
+    el.setAttribute('aria-valuenow', String(Math.round(sizeOf(which))));
+  }
+}
+function applyLayout() {
+  const only = layout.focus;
+  // Stored sizes are clamped against the panes that are visible now, so a pane that comes back never squeezes the letter below its minimum.
+  fit();
+  for (const [key, pane] of Object.entries(panes)) pane.hidden = only ? key !== only : !layout.shown[key];
+  // One splitter between every pair of visible panes: without the letter it sits between cases and assistant and sizes the cases.
+  splitters.list.hidden = Boolean(only) || !(layout.shown.list && (layout.shown.file || layout.shown.agent));
+  splitters.agent.hidden = Boolean(only) || !(layout.shown.file && layout.shown.agent);
+  const open = (key) => (only ? key === only : layout.shown[key]);
+  main.classList.toggle('no-file', !open('file'));
+  main.classList.toggle('only-list', open('list') && !open('file') && !open('agent'));
+  main.classList.toggle('only-agent', open('agent') && !open('file') && !open('list'));
+  main.style.setProperty('--list-w', layout.list + 'px');
+  main.style.setProperty('--agent-w', layout.agent + 'px');
+  main.style.setProperty('--list-h', layout.listH === null ? 'auto' : layout.listH + 'px');
+  main.style.setProperty('--file-h', layout.fileH === null ? '85vh' : layout.fileH + 'px');
+  // The workbench never ends up empty: the last visible pane cannot be hidden.
+  const last = Object.values(layout.shown).filter(Boolean).length === 1;
+  for (const b of document.querySelectorAll('[data-show]')) {
+    const key = b.dataset.show;
+    b.setAttribute('aria-pressed', String(only ? key === only : layout.shown[key]));
+    b.disabled = Boolean(only) || (last && layout.shown[key]);
+  }
+  for (const b of document.querySelectorAll('[data-focus]')) b.setAttribute('aria-pressed', String(only === b.dataset.focus));
+  $('leave-focus').hidden = !only;
+  $('layout-note').textContent = only ? `Alleen ${panelName[only]}. "Vorige indeling" zet de vorige indeling terug.` : '';
+  describeSplitters();
+}
+function toggleFocus(key) {
+  if (layout.focus === key) {
+    layout.focus = null;
+    if (layout.saved) { layout.shown = layout.saved.shown; Object.assign(layout, layout.saved.sizes); }
+    layout.saved = null;
+  } else {
+    if (!layout.focus) layout.saved = { shown: { ...layout.shown }, sizes: { list: layout.list, agent: layout.agent, listH: layout.listH, fileH: layout.fileH } };
+    layout.focus = key;
+  }
+  applyLayout();
+}
+function fit() {
+  if (layout.focus || !isRow()) return;
+  for (const which of ['agent', 'list']) layout[which] = Math.round(Math.min(layout[which], limits(which).max));
+}
+document.querySelector('.panels').addEventListener('click', (event) => {
+  const b = event.target.closest('button');
+  if (!b || b.disabled) return;
+  if (b.dataset.show) { layout.shown[b.dataset.show] = !layout.shown[b.dataset.show]; applyLayout(); }
+  else if (b.dataset.focus) toggleFocus(b.dataset.focus);
+  else if (b.id === 'leave-focus' && layout.focus) toggleFocus(layout.focus);
+});
+for (const [key, el] of Object.entries(splitters)) {
+  // In a row the right splitter grows the agent when it moves left; in a column both grow downwards.
+  const sign = () => (isRow() && key === 'agent' ? -1 : 1);
+  el.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    event.preventDefault();
+    const which = sized(key), row = isRow(), axis = row ? 'clientX' : 'clientY', from = event[axis], start = sizeOf(which);
+    el.setPointerCapture(event.pointerId);
+    el.classList.add('dragging');
+    document.body.classList.add('resizing');
+    const move = (e) => setSize(which, start + sign() * (e[axis] - from));
+    const stop = () => {
+      el.classList.remove('dragging'); document.body.classList.remove('resizing');
+      el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', stop); el.removeEventListener('pointercancel', stop);
+      describeSplitters();
+    };
+    el.addEventListener('pointermove', move); el.addEventListener('pointerup', stop); el.addEventListener('pointercancel', stop);
+  });
+  el.addEventListener('keydown', (event) => {
+    const which = sized(key), row = isRow(), less = row ? 'ArrowLeft' : 'ArrowUp', more = row ? 'ArrowRight' : 'ArrowDown';
+    const step = event.shiftKey ? 64 : 16;
+    let value = sizeOf(which);
+    if (event.key === less) value -= sign() * step;
+    else if (event.key === more) value += sign() * step;
+    else if (event.key === 'Home') value = limits(which).min;
+    else if (event.key === 'End') value = limits(which).max;
+    else return;
+    event.preventDefault();
+    setSize(which, value);
+  });
+  el.addEventListener('dblclick', () => {
+    layout[field[sized(key)]] = isRow() ? DEFAULT[key] : null;
+    fit(); applyLayout();
+  });
+}
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape') for (const menu of document.querySelectorAll('details.menu[open]')) menu.open = false; });
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && layout.focus && !event.target.closest('textarea, input')) toggleFocus(layout.focus); });
+window.addEventListener('resize', () => { fit(); applyLayout(); });
+fit(); applyLayout();
 </script>
 </body>
 </html>

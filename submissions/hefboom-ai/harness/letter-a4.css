@@ -1,0 +1,45 @@
+/* Harness-only presentation: the product letter laid out as A4 sheets.
+   Nothing here changes the letter's words, facts, links or order. The sheet copies the letter's own
+   print typography (resident/walking_skeleton.py, @media print) so the preview shows what prints.
+   --a4-scale is set by letter-a4.js and only scales the preview; the paper size never changes. */
+:root { --a4-scale: 1; --a4-w: 210mm; --a4-h: 297mm; --a4-pad: 14mm; }
+/* only once the sheets exist: without JavaScript the letter stays exactly as the product renders it */
+html.a4-ready, html.a4-ready body { margin: 0; background: #e7e4dc; }
+html.a4-pending body > main { visibility: hidden; }
+.a4-pages { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px; }
+.a4-sheet { width: calc(var(--a4-w) * var(--a4-scale)); height: calc(var(--a4-h) * var(--a4-scale)); position: relative; }
+.a4-page { position: absolute; inset: 0; width: var(--a4-w); height: var(--a4-h); padding: var(--a4-pad);
+  background: #fff; overflow: hidden; transform: scale(var(--a4-scale)); transform-origin: top left;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .28); font-family: system-ui, sans-serif; line-height: 1.58; font-size: 10pt; color: #000; }
+.a4-body { height: calc(var(--a4-h) - 2 * var(--a4-pad)); overflow: hidden; display: flow-root; }
+.a4-meta { margin: 0; font: 13px/1.4 system-ui, sans-serif; color: #4a4f55; text-align: center; }
+
+/* the letter's print rules, applied inside every sheet */
+.a4-page main { width: auto; margin: 0; }
+.a4-page header, .a4-page section, .a4-page details { border: 0; border-radius: 0; padding: 0; margin: 0 0 5mm; background: #fff; }
+.a4-page header { border-top: 0; }
+.a4-page .answer, .a4-page .badge { background: #fff; }
+.a4-page h1 { font-size: 20pt; }
+.a4-page h2, .a4-page summary { font-size: 13pt; }
+.a4-page .letter-intro { display: grid; grid-template-columns: minmax(0, 1fr) 34mm; align-items: start; gap: 8mm; }
+.a4-page .letter-intro.a4-cont { grid-template-columns: minmax(0, 1fr); }
+.a4-page .qr { padding: 0; }
+.a4-page .qr img { width: 34mm; }
+.a4-page .source-link { min-height: 0; }
+.a4-page .letter-sources .source-list { columns: 2; column-gap: 8mm; position: relative; }
+.a4-page .letter-sources .source-list li { padding: .45rem 0; }
+.a4-page .claim { margin: .4rem 0; }
+.a4-page .claim, .a4-page .qr, .a4-page .source-list li { break-inside: avoid; }
+.a4-page .speech, .a4-page .source-row, .a4-page .qa-sources { display: none; }
+
+@media print {
+  @page { size: A4 portrait; margin: 0; }
+  html.a4-ready, html.a4-ready body { background: #fff; }
+  .a4-pages { display: block; padding: 0; gap: 0; }
+  .a4-sheet { width: var(--a4-w); height: var(--a4-h); margin: 0; break-after: page; page-break-after: always; }
+  .a4-sheet:last-child { break-after: auto; page-break-after: auto; }
+  .a4-page { position: static; transform: none; box-shadow: none; }
+  /* the sheets are already paginated: nothing inside a sheet may start or end a page */
+  .a4-page, .a4-page * { break-before: auto !important; break-after: auto !important; }
+  .a4-meta { display: none; }
+}

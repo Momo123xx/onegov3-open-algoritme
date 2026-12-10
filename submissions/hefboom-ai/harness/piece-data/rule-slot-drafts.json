@@ -1,0 +1,311 @@
+{
+  "blocks": [
+    {
+      "rule_id": "shared-minority",
+      "slot_id": "under-18",
+      "sentences": [
+        {
+          "id": "minor-fact",
+          "text": "{subject} is jonger dan 18 jaar.",
+          "source_ids": [
+            "minor"
+          ]
+        }
+      ]
+    },
+    {
+      "rule_id": "rni_minor",
+      "slot_id": "initial-explanation",
+      "sentences": [
+        {
+          "id": "pending",
+          "text": "De gemeente heeft nog geen besluit genomen over het paspoort.",
+          "source_ids": [
+            "status"
+          ]
+        },
+        {
+          "id": "unknown",
+          "text": "Het computerprogramma kon niet bepalen wie gezag heeft over {subject}.",
+          "source_ids": [
+            "outcome"
+          ]
+        },
+        {
+          "id": "next-step",
+          "text": "Vraag bij de rechtbank een uittreksel uit het gezagsregister op.",
+          "source_ids": [
+            "extract-policy",
+            "extract"
+          ]
+        },
+        {
+          "id": "no-objection",
+          "text": "U kunt nu nog geen bezwaar maken: de termijn is nog niet begonnen.",
+          "source_ids": [
+            "not-yet-objection"
+          ]
+        },
+        {
+          "id": "authority-meaning",
+          "text": "Gezag betekent dat iemand belangrijke beslissingen voor een kind mag nemen.",
+          "source_ids": [
+            "authority-definition"
+          ]
+        },
+        {
+          "id": "permission-needed",
+          "text": "Voor het paspoort van een kind onder de 18 is toestemming nodig van iedereen met gezag.",
+          "source_ids": [
+            "passport-law"
+          ]
+        }
+      ]
+    },
+    {
+      "rule_id": "rni_minor",
+      "slot_id": "rule-and-facts",
+      "sentences": [
+        {
+          "id": "registration-fact",
+          "text": "{subject} staat in het register voor mensen die niet als inwoner van Nederland zijn ingeschreven.",
+          "source_ids": [
+            "resident-register"
+          ]
+        },
+        {
+          "id": "why-unknown",
+          "text": "Als beide gegevens gelden, kan het programma niet bepalen wie gezag heeft.",
+          "source_ids": [
+            "rule",
+            "minor",
+            "resident-register"
+          ]
+        },
+        {
+          "id": "not-nobody",
+          "text": "Iemand kan wel gezag hebben, ook als het programma dat niet kan zien.",
+          "source_ids": [
+            "outcome",
+            "rule"
+          ]
+        }
+      ]
+    },
+    {
+      "rule_id": "rni_minor",
+      "slot_id": "next-steps",
+      "sentences": [
+        {
+          "id": "manual-check",
+          "text": "De gemeente moet nog nagaan wie toestemming moet geven voor het paspoort.",
+          "source_ids": [
+            "manual-check",
+            "passport-law"
+          ]
+        },
+        {
+          "id": "extract-meaning",
+          "text": "Een uittreksel is een overzicht van wat in het gezagsregister staat.",
+          "source_ids": [
+            "extract"
+          ]
+        },
+        {
+          "id": "wrong-fact",
+          "text": "Klopt een gegeven niet?",
+          "source_ids": [
+            "correction"
+          ]
+        },
+        {
+          "id": "fix-fact",
+          "text": "Bekijk hoe u gegevens in het register kunt laten aanpassen.",
+          "source_ids": [
+            "correction"
+          ]
+        }
+      ]
+    },
+    {
+      "rule_id": "parents_married_during_childhood",
+      "slot_id": "initial-explanation",
+      "sentences": [
+        {
+          "id": "refusal",
+          "text": "De gemeente heeft de aanvraag voor het paspoort afgewezen.",
+          "source_ids": [
+            "decision"
+          ]
+        },
+        {
+          "id": "consent-missing",
+          "text": "Toen de gemeente het besluit nam, had zij geen toestemming van {missing_consent_holder} ontvangen.",
+          "source_ids": [
+            "missing-consent"
+          ]
+        },
+        {
+          "id": "no-court-consent",
+          "text": "De gemeente had ook geen toestemming van de rechter in plaats van {missing_consent_holder} ontvangen.",
+          "source_ids": [
+            "court-consent"
+          ]
+        },
+        {
+          "id": "objection-period",
+          "text": "U kunt binnen zes weken bezwaar maken bij de gemeente die dit besluit nam.",
+          "source_ids": [
+            "objection"
+          ]
+        },
+        {
+          "id": "objection-notice",
+          "text": "Kijk in een echte brief met het besluit waar u bezwaar maakt en welke termijn geldt.",
+          "source_ids": [
+            "objection"
+          ]
+        },
+        {
+          "id": "joint-authority",
+          "text": "Volgens het computerprogramma hebben {legal_parents} samen gezag over {subject}.",
+          "source_ids": [
+            "outcome"
+          ]
+        },
+        {
+          "id": "authority-meaning",
+          "text": "Gezag betekent dat iemand belangrijke beslissingen voor een kind mag nemen.",
+          "source_ids": [
+            "authority-definition"
+          ]
+        },
+        {
+          "id": "decision-maker",
+          "text": "Het programma koos niet of het paspoort er kwam: de gemeente nam dat besluit.",
+          "source_ids": [
+            "decision",
+            "outcome"
+          ]
+        }
+      ]
+    },
+    {
+      "rule_id": "parents_married_during_childhood",
+      "slot_id": "rule-and-facts",
+      "sentences": [
+        {
+          "id": "parent-fact",
+          "text": "{legal_parents} zijn de ouders van {subject}.",
+          "source_ids": [
+            "parents"
+          ]
+        },
+        {
+          "id": "marriage-fact",
+          "text": "Na de geboorte van {subject} was er een periode waarin de ouders met elkaar getrouwd waren.",
+          "source_ids": [
+            "marriage"
+          ]
+        },
+        {
+          "id": "joint-rule",
+          "text": "Als ouders na de geboorte van hun kind een tijd met elkaar getrouwd zijn, hebben zij volgens deze regel samen gezag.",
+          "source_ids": [
+            "rule",
+            "parents",
+            "marriage",
+            "minor"
+          ]
+        },
+        {
+          "id": "permission-needed",
+          "text": "Voor dit paspoort was toestemming nodig van {legal_parents}, omdat zij allebei gezag hebben.",
+          "source_ids": [
+            "passport-law",
+            "outcome",
+            "minor"
+          ]
+        },
+        {
+          "id": "decision-reason",
+          "text": "Dit besluit gaat over de ontbrekende toestemming van {missing_consent_holder}.",
+          "source_ids": [
+            "missing-consent",
+            "decision"
+          ]
+        }
+      ]
+    },
+    {
+      "rule_id": "parents_married_during_childhood",
+      "slot_id": "next-steps",
+      "sentences": [
+        {
+          "id": "wrong-fact",
+          "text": "Klopt er iets niet in het persoonsregister?",
+          "source_ids": [
+            "correction"
+          ]
+        },
+        {
+          "id": "fix-fact",
+          "text": "Vraag de gemeente waar {subject} staat ingeschreven om het gegeven aan te passen.",
+          "source_ids": [
+            "correction"
+          ]
+        },
+        {
+          "id": "separate-objection",
+          "text": "Gegevens laten aanpassen is niet hetzelfde als bezwaar maken tegen het besluit.",
+          "source_ids": [
+            "correction",
+            "objection"
+          ]
+        },
+        {
+          "id": "court-option",
+          "text": "U kunt de rechter vragen om toestemming te geven in plaats van een ouder.",
+          "source_ids": [
+            "passport-law",
+            "court-route"
+          ]
+        }
+      ]
+    },
+    {
+      "rule_id": "court_record_one_parent_authority",
+      "slot_id": "court-record-and-sole-holder",
+      "sentences": [
+        {
+          "id": "record-indicator",
+          "text": "In het persoonsregister staat dat maar één ouder gezag heeft.",
+          "source_ids": [
+            "nathan-indicator-meaning",
+            "nathan-authority-rule",
+            "nathan-recorded-indicator"
+          ]
+        },
+        {
+          "id": "record-origin",
+          "text": "Dat gegeven is overgenomen uit een uittreksel uit het gezagsregister van de rechtbank.",
+          "source_ids": [
+            "nathan-indicator-meaning",
+            "nathan-authority-rule",
+            "nathan-recorded-indicator"
+          ]
+        },
+        {
+          "id": "sole-holder",
+          "text": "Volgens het programma heeft alleen {sole_holder} gezag over {subject}.",
+          "source_ids": [
+            "nathan-parent-1",
+            "nathan-authority-rule",
+            "nathan-recorded-indicator",
+            "nathan-recorded-outcome"
+          ]
+        }
+      ]
+    }
+  ]
+}
