@@ -89,7 +89,10 @@ def letter_link(slug, base_url):
     from base64 import b64encode
     from product import qr, server
 
-    base, _, _ = server.checked_base_url(base_url)
+    if base_url.startswith('https://'):
+        base = server.checked_public_url(base_url)
+    else:
+        base, _, _ = server.checked_base_url(base_url)
     url = server.brief_url(base, slug)
     return {'url': url, 'qr': 'data:image/png;base64,' + b64encode(qr.png_bytes(url)).decode('ascii')}
 

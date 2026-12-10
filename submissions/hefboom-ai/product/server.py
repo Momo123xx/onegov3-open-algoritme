@@ -104,6 +104,22 @@ def checked_base_url(value):
     return f'http://{address}:{port}', str(address), port
 
 
+def checked_public_url(value):
+    """Validate the https origin a reverse proxy serves this server at; return its normalised text."""
+    if not isinstance(value, str) or not value or any(char.isspace() for char in value):
+        raise BaseUrlError('public URL is required and must not contain whitespace')
+    try:
+        parts = urlsplit(value)
+        port = parts.port
+    except ValueError:
+        raise BaseUrlError('public URL is malformed') from None
+    if parts.scheme != 'https' or not parts.hostname or '@' in parts.netloc:
+        raise BaseUrlError('public URL must be https:// with a host name and no user information')
+    if parts.path not in ('', '/') or '?' in value or '#' in value:
+        raise BaseUrlError('public URL must not contain a path, query or fragment')
+    return f'https://{parts.hostname}' + (f':{port}' if port else '')
+
+
 def case_url(base, slug):
     """The public case URL, built only from the validated configured base."""
     return f'{base}/case/{slug}'
@@ -393,9 +409,17 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def make_server(base_url, *, bind_override=None, renderer_factory=None, questions=None, cloud_voice=None,
-                workbench=None, letter_voice=None):
-    """Build a server bound to the configured address, or a loopback override for tests."""
-    base, host, port = checked_base_url(base_url)
+                workbench=None, letter_voice=None, public_url=None):
+    """Build a server bound to the configured address, or a loopback override for tests.
+
+    With public_url the links and QR codes carry that https origin and the server binds the
+    loopback (host, port) in bind_override, behind a reverse proxy."""
+    if public_url is None:
+        base, host, port = checked_base_url(base_url)
+    else:
+        base, host, port = checked_public_url(public_url), None, None
+        if not isinstance(bind_override, tuple):
+            raise BaseUrlError('a public URL needs a loopback (host, port) to bind')
     bind_host, bind_port = host, port
     if bind_override is not None:
         if isinstance(bind_override, str):
@@ -417,8 +441,11 @@ def make_server(base_url, *, bind_override=None, renderer_factory=None, question
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--base-url', required=True,
+    parser.add_argument('--base-url',
                         help='private LAN base URL with explicit port, e.g. http://10.5.70.87:8765')
+    parser.add_argument('--public-url',
+                        help='https origin a reverse proxy serves this at, e.g. https://brief.hefboom.ai; needs --bind-port')
+    parser.add_argument('--bind-port', type=int, help='loopback port to listen on behind --public-url')
     parser.add_argument('--qa-demo', action='store_true', help='enable the fictional Mees question panel')
     parser.add_argument('--qa-cloud-voice', action='store_true', help='offer optional cloud speech for approved answers')
     parser.add_argument('--qa-gate', type=Path, help='override the reviewed Mees demo gate with a local JSON file')
@@ -462,17 +489,26 @@ def main(argv=None):
         if missing:
             print('Q&A answers disabled; missing ' + ', '.join(missing) + '. The case still works.',
                   file=sys.stderr)
+    if (args.base_url is None) == (args.public_url is None) or (args.public_url is None) != (args.bind_port is None):
+        parser.error('give either --base-url, or --public-url with --bind-port')
     try:
-        base, host, port = checked_base_url(args.base_url)
+        if args.public_url is None:
+            base, host, port = checked_base_url(args.base_url)
+            public = None
+        else:
+            base, host, port = checked_public_url(args.public_url), '127.0.0.1', args.bind_port
+            public = base
     except BaseUrlError as exc:
-        parser.exit(2, f'ongeldige --base-url: {exc}\n')
+        parser.exit(2, f'ongeldige --base-url of --public-url: {exc}\n')
     try:
-        server = make_server(base, questions=questions, cloud_voice=cloud_voice,
-                             workbench=workbench, letter_voice=letter_voice)
+        server = make_server(base if public is None else None, questions=questions, cloud_voice=cloud_voice,
+                             workbench=workbench, letter_voice=letter_voice, public_url=public,
+                             bind_override=None if public is None else (host, port))
     except OSError as exc:
         parser.exit(1, f'kan niet luisteren op {host}:{port} ({exc.strerror or exc}). '
                        'Controleer of dit adres op een netwerkkaart van deze computer staat.\n')
-    print(f'Beschikbaar op {base}/letter/mees (alleen op dit netwerk).', flush=True)
+    where = '(alleen op dit netwerk)' if public is None else f'(luistert op {host}:{port})'
+    print(f'Beschikbaar op {base}/letter/mees {where}.', flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
