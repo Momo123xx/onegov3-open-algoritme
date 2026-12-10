@@ -4,8 +4,8 @@ Run from the submission directory:
 
     python3 -B -m product.server --base-url http://10.5.70.87:8765
 
-The base URL must be an explicit http:// address on a private or link-local IPv4
-interface. That same address and port are used to bind the socket, and the public
+The base URL must be an explicit http:// address on a private, link-local or
+Tailscale IPv4 interface. That same address and port are used to bind the socket, and the public
 case URL in the letter and the QR code is built from the configured base URL only
 (never from the request Host header). Only two case files exist, and all of them
 run through the same renderer.
@@ -60,6 +60,7 @@ PRIVATE_NETWORKS = (
     ipaddress.IPv4Network('172.16.0.0/12'),
     ipaddress.IPv4Network('192.168.0.0/16'),
     ipaddress.IPv4Network('169.254.0.0/16'),
+    ipaddress.IPv4Network('100.64.0.0/10'),  # Tailscale: only this person's own devices, the same address on every network
 )
 
 
@@ -99,7 +100,7 @@ def checked_base_url(value):
     if address.is_unspecified or address.is_multicast or address.is_reserved or int(address) == 0xFFFFFFFF:
         raise BaseUrlError('base URL must not be unspecified, multicast or a wildcard address')
     if not any(address in network for network in PRIVATE_NETWORKS):
-        raise BaseUrlError('base URL must be on a private or link-local IPv4 network')
+        raise BaseUrlError('base URL must be on a private, link-local or Tailscale IPv4 network')
     return f'http://{address}:{port}', str(address), port
 
 

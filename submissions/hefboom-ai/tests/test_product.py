@@ -185,7 +185,7 @@ class FailingServerCase(unittest.TestCase):
 class BaseUrlTests(unittest.TestCase):
     def test_accepts_private_addresses(self):
         for url in ('http://10.5.70.87:8765', 'http://172.16.4.9:80',
-                    'http://192.168.1.20:8000', 'http://169.254.10.10:9000'):
+                    'http://192.168.1.20:8000', 'http://169.254.10.10:9000', 'http://100.64.0.1:8765'):
             self.assertTrue(server.checked_base_url(url)[0].startswith('http://'))
 
     def test_trailing_slash_is_normalised(self):
@@ -196,7 +196,7 @@ class BaseUrlTests(unittest.TestCase):
             '', 'https://10.5.70.87:8765', 'http://127.0.0.1:8765', 'http://localhost:8765',
             'http://0.0.0.0:8765', 'http://10.5.70.87', 'http://10.5.70.87:8765/path',
             'http://10.5.70.87:8765/?q=1', 'http://10.5.70.87:8765/#frag',
-            'http://user:pw@10.5.70.87:8765', 'http://8.8.8.8:8765', 'http://10.5.70.87:8765 extra',
+            'http://user:pw@10.5.70.87:8765', 'http://8.8.8.8:8765', 'http://100.128.0.1:8765', 'http://10.5.70.87:8765 extra',
             'http://[::1]:8765', 'http://example.com:8765', 'http://10.5.70.87:0',
             'http://10.5.70.87:8765?', 'http://10.5.70.87:8765#', 'http://10.5.\t70.87:8765',
         )
