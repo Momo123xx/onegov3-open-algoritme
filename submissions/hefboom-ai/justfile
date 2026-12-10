@@ -1,0 +1,56 @@
+# The letter demo: one Python server for the printable letter and the phone page. Run from this folder.
+set shell := ["bash", "-cu"]
+
+port := env("DEMO_PORT", "8765")
+pidfile := ".qa-local/server.pid"
+log := ".qa-local/server.log"
+
+# Defines running(): prints the pid `dev` recorded, if that process is still the letter server.
+running := '''
+running() {
+  local pid; pid=$(cat .qa-local/server.pid 2>/dev/null) || return 0
+  ps -p "$pid" -o command= 2>/dev/null | grep -q 'product\.server' && echo "$pid"
+  return 0
+}
+'''
+
+# List recipes
+default:
+    @just --list
+
+# Start the letter server in the background; extra flags go to it: just dev --qa-demo
+dev *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    {{running}}
+    pid=$(running)
+    if [ -n "$pid" ]; then echo "The letter server is already running (pid $pid)."; exit 0; fi
+    ip=${LAN_IP:-$(python3 -c 'import socket; s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.connect(("10.255.255.255", 1)); print(s.getsockname()[0])' 2>/dev/null || true)}
+    [ -n "$ip" ] || { echo "No LAN address found: join a network, or set LAN_IP to this computer's private IPv4 address."; exit 1; }
+    base="http://$ip:{{port}}"
+    mkdir -p .qa-local
+    nohup python3 -B -m product.server --base-url "$base" {{args}} >> {{log}} 2>&1 < /dev/null &
+    pid=$!
+    echo "$pid" > {{pidfile}}
+    for i in $(seq 1 40); do
+      curl -fs -o /dev/null "$base/letter/mees" && { echo "The letter server is running (pid $pid). Letters: $base/letter/mees and $base/letter/bert. Log: {{log}}"; exit 0; }
+      kill -0 "$pid" 2>/dev/null || break
+      sleep 0.25
+    done
+    kill "$pid" 2>/dev/null || true
+    rm -f {{pidfile}}
+    echo "The letter server did not start. Last log lines:"; tail -20 {{log}}
+    exit 1
+
+# Stop the letter server
+stop:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    {{running}}
+    pid=$(running)
+    if [ -z "$pid" ]; then echo "The letter server is not running."; rm -f {{pidfile}}; exit 0; fi
+    kill "$pid"
+    for i in $(seq 1 40); do kill -0 "$pid" 2>/dev/null || break; sleep 0.25; done
+    if kill -0 "$pid" 2>/dev/null; then echo "The letter server (pid $pid) did not stop."; exit 1; fi
+    rm -f {{pidfile}}
+    echo "Stopped the letter server (pid $pid)."
