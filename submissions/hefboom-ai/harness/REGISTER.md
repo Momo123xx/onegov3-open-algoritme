@@ -164,7 +164,7 @@ stdout) on any mismatch, on an unknown case, or on partial artifacts. A
 known case with no produced artifacts returns `status: not_produced` with
 null input, rule, and fixture decision.
 
-### How to run it
+### How to run the trail
 
 From the submission root:
 
