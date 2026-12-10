@@ -14,7 +14,8 @@ export type HumanTrailEvent = EventBase & {
 	request_id: string;
 	version_sha256: string;
 	role: "ambtenaar" | "jurist";
-	decision: "approve" | "reject";
+	decision: "approve" | "reject" | "algorithm_error";
+	source_id?: string;
 	demo_only?: true;
 	block_id?: string;
 	revision_id?: string;
@@ -40,7 +41,8 @@ type PieceTrailEvent = EventBase & {
 };
 type AssemblyTrailEvent = EventBase & { kind: "system"; action: "assembly_blocked" | "assembly_ready";
 	blockers: { slot_id: string; block_key: string; status: string }[]; assembly_sha256: string | null };
-export type TrailEvent = SystemTrailEvent | CheckTrailEvent | PieceTrailEvent | HumanTrailEvent | AssemblyTrailEvent;
+type ResetTrailEvent = EventBase & { kind: "system"; action: "piece_reset"; block_id: string };
+export type TrailEvent = SystemTrailEvent | CheckTrailEvent | PieceTrailEvent | HumanTrailEvent | AssemblyTrailEvent | ResetTrailEvent;
 export const CaseTrail = defineDocFamily<{ events: TrailEvent[] }, null>({
 	kind: "bode.case_trail",
 	version: 1,

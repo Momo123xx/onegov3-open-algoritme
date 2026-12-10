@@ -85,7 +85,7 @@ status:
       echo "workbench: up (pid $pid) at http://127.0.0.1:$PORT, code current"
     fi
     echo "letters: gated previews on workbench port $PORT (no separate legacy listener expected)"
-    for case_id in mees bert nathan; do
+    for case_id in mees bert nathan nathansamen; do
       if manifest=$(curl -fs --max-time 3 "http://127.0.0.1:$PORT/api/letters/$case_id/manifest") && \
         readiness=$(printf '%s' "$manifest" | python3 -B -c 'import json, sys; m = json.load(sys.stdin); status = m["status"]; assert status in ("ready", "blocked"); print("ready" if status == "ready" else "blocked ({} slots not ready)".format(len(m["blockers"])))' 2>/dev/null); then
         echo "  $case_id: $readiness"

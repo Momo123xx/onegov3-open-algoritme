@@ -9,7 +9,7 @@ import { blockId, blockVersion, ruleSlotDigest, verifyBlock, type BlockKey, type
 export type Profile = { case: string; heading: string; notice?: string; keys: BlockKey[] };
 export type Catalog = { blocks: Contract[]; profiles: Profile[] };
 export type ReadCatalog = () => Promise<Catalog>;
-export type SlotStatus = "missing" | "pending" | "failed" | "unavailable" | "awaiting_approval" | "rejected" | "ready";
+export type SlotStatus = "missing" | "pending" | "failed" | "unavailable" | "awaiting_approval" | "rejected" | "algorithm_error" | "ready";
 type Run = { id: string; status: "passed" | "failed" | "unavailable"; tests: BlockTest[]; review_request_id: string | null };
 type Revision = { id: string; version: BlockVersion; runs: Run[]; wording?: Wording; level?: Level };
 type Slot = { active: string; revisions: Revision[] };
@@ -39,7 +39,9 @@ export function resolveSlot(contract: Contract, store?: Store, cards: Cards = []
 			if (card?.current && "purpose" in card && card.purpose === "rule_slot_review" && card.block_id === id
 				&& card.version_sha256 === revision.version.version_sha256 && card.revision_id === revision.id
 				&& card.run_id === run.id && same(card.version, revision.version)) {
-				if (Object.values(card.decisions).some((decision) => decision?.decision === "reject")) status = "rejected";
+				// A reported source fault outranks a text rejection: new wording cannot fix it, so no action is offered.
+				if (Object.values(card.decisions).some((decision) => decision?.decision === "algorithm_error")) status = "algorithm_error";
+				else if (Object.values(card.decisions).some((decision) => decision?.decision === "reject")) status = "rejected";
 				else if (card.decisions.ambtenaar?.decision === "approve" && card.decisions.jurist?.decision === "approve") status = "ready";
 			}
 		}
@@ -52,6 +54,8 @@ function slotAction(live: boolean, status: SlotStatus, revision?: Revision) {
 	if (status === "missing") return { kind: "generate" as const, expected_revision_id, feedback_required: false };
 	if (live && status === "rejected") return { kind: "revise" as const, expected_revision_id, feedback_required: true };
 	if (status === "failed" || status === "unavailable") return { kind: "retry" as const, expected_revision_id, feedback_required: false };
+	// A live text can be drafted again while it awaits approval or after it: the new version needs both approvals again.
+	if (live && (status === "awaiting_approval" || status === "ready")) return { kind: "regenerate" as const, expected_revision_id, feedback_required: false };
 	return null;
 }
 
@@ -66,7 +70,9 @@ function view(key: BlockKey | Contract, status: SlotStatus, revision?: Revision,
 		meaning_advisory: "unavailable", review_request_id: run?.review_request_id ?? null,
 		// What a live draft was made from and asked for, and an indication of how hard the result reads: shown to the reviewer, never tested.
 		inputs: contract?.authoring ? { public_clauses: contract.authoring.public_clauses, claims: contract.authoring.rows.map(({ id, claim }) => ({ id, claim })) } : null,
-		level: revision?.level ?? null, readability: readability(revision?.version.sentences ?? []) };
+		level: revision?.level ?? null, readability: readability(revision?.version.sentences ?? []),
+		// Shown to the reviewer so the text reads as each case's letter will; the approved version holds the placeholders only.
+		bindings: Object.fromEntries((contract?.targets ?? []).map((target) => [target.case, target.bindings])) };
 }
 
 export function ruleSlotView(catalog: Catalog, store?: Store, cards: Cards = []) {
@@ -184,7 +190,7 @@ export function generateRuleSlot(readCatalog: ReadCatalog, authorDraft: AuthorDr
 			const action = slotAction(Boolean(contract.authoring), before.status, before.revision);
 			if (!action) return generationError(409, "action_not_allowed");
 			if (action.feedback_required && !input.feedback) return generationError(400, "feedback_required");
-			if (!action.feedback_required && input.feedback) return generationError(400, "invalid_input");
+			if (!action.feedback_required && input.feedback && action.kind !== "regenerate") return generationError(400, "invalid_input");
 			if (!contract.authoring && input.level) return generationError(400, "invalid_input");
 			const wording = input.feedback?.wording ?? before.revision?.wording;
 			const level = contract.authoring ? input.level ?? before.revision?.level : undefined;
@@ -198,6 +204,7 @@ export function generateRuleSlot(readCatalog: ReadCatalog, authorDraft: AuthorDr
 				if (cards.some((card) => "purpose" in card && card.purpose === "rule_slot_review" && card.block_id === id
 					&& Object.values(card.decisions).some((decision) => decision?.decision === "reject")
 					&& same(sentences, card.version.sentences))) return generationError(422, "unchanged_wording");
+				if (action.kind === "regenerate" && same(sentences, before.revision?.version.sentences)) return generationError(422, "unchanged_wording");
 			}
 			if (!sentences) return generationError(503, "draft_unavailable");
 			const version = blockVersion(contract, sentences);
@@ -234,9 +241,35 @@ export function generateRuleSlot(readCatalog: ReadCatalog, authorDraft: AuthorDr
 	};
 }
 
+export type ResetAccess = Pick<GenerationAccess, "commit" | "id" | "now">;
+// The reset in the settings menu: every block the case needs goes back to "missing". Their cards stay on record but stop
+// being current, and the trail of every case that uses a block says so. Only a person at the workbench can ask for it.
+export function resetCaseSlots(readCatalog: ReadCatalog) {
+	return async (slug: string, access: ResetAccess) => {
+		const catalog = await readCatalog().catch(() => null);
+		if (!catalog) return generationError(503, "reset_unavailable");
+		const profile = catalog.profiles.find((row) => row.case === slug);
+		if (!profile) return generationError(400, "invalid_input");
+		return access.commit(async (tx) => {
+			const state = await tx.doc(RuleSlots);
+			const reset: string[] = [];
+			for (const id of profile.keys.map(blockId)) {
+				if (!state.blocks[id]) continue;
+				delete state.blocks[id];
+				await syncBlockReview(tx, id, null);
+				const users = catalog.blocks.find((block) => blockId(block) === id)?.targets.map((target) => target.case) ?? [slug];
+				for (const user of new Set(users)) await appendTrailEvent(tx, user, { id: `slot-reset:${access.id}:${id}`, kind: "system",
+					action: "piece_reset", block_id: id, recorded_at_ms: access.now() });
+				reset.push(id);
+			}
+			return { status: 200, payload: { case: slug, reset } };
+		});
+	};
+}
+
 export function generateSlotExtension(generate: ReturnType<typeof generateRuleSlot>) {
 	return defineExtension({ name: "pieces", tools: [defineTool({ name: "generate_piece",
-		description: "On request, draft and automatically test a case's missing or retryable block through the same operation as the workbench. Only a human records decisions. Supply wording feedback only after a confirmed live-text rejection.",
+		description: "On request, draft and automatically test a case's missing or retryable block through the same operation as the workbench. Only when the person explicitly asks, it also drafts a live block again that awaits approval or is approved: that block then leaves the letter until both roles approve the new version. Only a human records decisions. Supply wording feedback only after a confirmed live-text rejection or with such a redraft.",
 		parameters: obj({ block_id: str(), expected_revision_id: opt(str()), feedback: opt(obj({ wording: str() })), level: opt(str()) }),
 		execute: async (args, api, context) => {
 			const input = parseGeneration({ block_id: args.block_id, expected_revision_id: args.expected_revision_id ?? null, feedback: args.feedback, level: args.level });

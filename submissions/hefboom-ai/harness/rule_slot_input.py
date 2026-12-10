@@ -4,7 +4,7 @@ from hashlib import sha256
 import json
 
 from generator.engine import generate
-from harness.piece_source import PIN, digest, verified_source
+from harness.piece_source import JOINT, PIN, digest, joint_source, verified_source
 from resident.walking_skeleton import explain
 
 SHARED = ('shared-minority', 'under-18')
@@ -27,6 +27,25 @@ COURT_CLAIMS = {
          'source_ids': ['nathan-parent-1', 'nathan-authority-rule', 'nathan-recorded-indicator', 'nathan-recorded-outcome']},
     ],
 }
+# The fourth case's live text: the clause contract of COURT_CLAIMS, for the rule that names both parents.
+JOINT_CLAIMS = {
+    'id': 'court-extract-joint-bindings-v1',
+    'public_clauses': [
+        'Uitspraak gezag met indicatie dat beide ouders gezag hebben is opgenomen vanuit het Gezagsregister',
+        'Indicatie gezag minderjarige wordt alleen gevuld op basis van een verkregen uittreksel uit het Gezagsregister van de rechtbank',
+        'Ouderlijk gezag tweehoofdig: indicatie gezag van de gezagsverhouding bevat de waarde ‘12’.',
+    ],
+    'rows': [
+        {'id': 'record-indicator', 'claim': 'Het persoonsregister vermeldt dat beide ouders gezag hebben.',
+         'placeholders': [], 'source_ids': ['samen-indicator-meaning', 'samen-authority-rule', 'samen-recorded-indicator']},
+        {'id': 'record-origin', 'claim': 'Hetzelfde gegeven is afkomstig uit een uittreksel van het gezagsregister van de rechtbank.',
+         'placeholders': [], 'source_ids': ['samen-indicator-meaning', 'samen-authority-rule', 'samen-recorded-indicator']},
+        {'id': 'joint-holders', 'claim': 'Volgens het programma hebben de aangeduide ouders samen gezag over het aangeduide kind.',
+         'placeholders': ['{legal_parents}', '{subject}'],
+         'source_ids': ['samen-parent-1', 'samen-parent-2', 'samen-authority-rule', 'samen-recorded-indicator', 'samen-recorded-outcome']},
+    ],
+}
+NOTICE = 'Deze voorbeeldbrief legt uit wat het programma in deze fictieve situatie over gezag heeft gevonden. Dit is geen besluit van de gemeente.'
 # C-56 M-618/M-624/M-628: explicit applicability; slices preserve the approved baseline order.
 LEGACY_RULES = {
     ('rni_minor', 'niet_te_bepalen', 'before_decision', None): {
@@ -112,7 +131,25 @@ def _nathan(root):
             (key, _target(target, key[1], court, catalog, []))], 'Uitleg over het gezag van Nathan'
 
 
+def _joint(root, age_draft):
+    """The fourth case's own two blocks. It shares none: a new target on an approved block would reopen that block's approvals."""
+    item = joint_source(root)
+    rule = item['rule_id']
+    target = {'case': JOINT['case'], 'rule_id': rule, 'outcome': item['outcome'], 'stage': 'before_decision',
+              'fixture_id': item['fixture_id'], 'commit': PIN, 'case_sha256': item['projection_sha256'],
+              'bindings': {'subject': item['subject'], 'legal_parents': item['legal_parents']}}
+    catalog = {**item['catalog'], 'minor': item['catalog']['samen-minor']}
+    age = {'id': 'minor-fact', 'text': f"{item['subject']} is jonger dan 18 jaar.", 'source_ids': ['minor']}
+    # No reviewed text exists for the live block: only its sentence ids and citations are fixed.
+    court = [{'id': row['id'], 'text': '', 'source_ids': row['source_ids']} for row in JOINT_CLAIMS['rows']]
+    return [{'rule_id': rule, 'slot_id': SHARED[1], 'targets': [_target(target, SHARED[1], [age], catalog, [])], 'draft': age_draft},
+            {'rule_id': rule, 'slot_id': 'court-record-and-joint-holders', 'authoring': JOINT_CLAIMS,
+             'targets': [_target(target, 'court-record-and-joint-holders', court, catalog, [])]}]
+
+
 def read_rule_slot_trail(root, slug):
+    if slug == JOINT['case']:
+        return joint_source(root, trail=True)
     if slug == 'nathan':
         return verified_source(root, trail=True)
     _require(slug in ('mees', 'bert'))
@@ -127,7 +164,7 @@ def read_rule_slot_input(root):
         blocks, heading = _nathan(root) if slug == 'nathan' else _legacy(root, config, slug)
         profile = {'case': slug, 'heading': heading, 'keys': [{'rule_id': k[0], 'slot_id': k[1]} for k, _ in blocks]}
         if slug == 'nathan':
-            profile['notice'] = 'Deze voorbeeldbrief legt uit wat het programma in deze fictieve situatie over gezag heeft gevonden. Dit is geen besluit van de gemeente.'
+            profile['notice'] = NOTICE
         profiles.append(profile)
         for (rule, slot), target in blocks:
             block_index.setdefault((rule, slot), {'rule_id': rule, 'slot_id': slot, 'targets': []})['targets'].append(target)
@@ -145,4 +182,7 @@ def read_rule_slot_input(root):
     court['authoring'] = COURT_CLAIMS
     # Keep the reviewed copy artifact frozen but do not expose the former court draft as a live fallback.
     del court['draft']
-    return {'blocks': list(block_index.values()), 'profiles': profiles}
+    joint = _joint(root, block_index[SHARED]['draft'])
+    profiles.append({'case': JOINT['case'], 'heading': 'Uitleg over het gezamenlijk gezag over Nathan', 'notice': NOTICE,
+                     'keys': [{'rule_id': block['rule_id'], 'slot_id': block['slot_id']} for block in joint]})
+    return {'blocks': [*block_index.values(), *joint], 'profiles': profiles}

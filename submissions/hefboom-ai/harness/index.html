@@ -20,6 +20,9 @@ header h1 { font-size: 18px; margin: 0; }
 .menu[open] > summary { background: var(--soft); }
 .menu-body { position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; width: max-content; max-width: min(92vw, 26rem); padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 24px rgba(0, 0, 0, .16); }
 .menu-body p { margin: 0; color: var(--muted); font-size: 14px; }
+.settings { display: grid; gap: 10px; justify-items: start; }
+.settings button:disabled { opacity: .45; cursor: default; }
+.settings p:empty { display: none; }
 .panels { display: grid; gap: 10px; }
 .panels .group { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .panels .group-label { font-size: 13px; color: var(--muted); width: 3.5em; }
@@ -79,23 +82,45 @@ iframe { width: 100%; height: 100%; border: 0; background: #fff; display: block;
 
 #stage.trail-host, #stage.approvals-host { overflow-y: auto; }
 .approvals blockquote { margin: 0 0 12px; padding: 12px 14px; border-left: 3px solid var(--accent); background: var(--panel); border-radius: 0 10px 10px 0; font-size: 18px; }
-.approvals .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 12px 0; }
-.approvals .card { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
-.approvals .card h5 { margin: 0; font-size: 16px; }
-.approvals .card .status { margin: 0; font-weight: 600; }
+.approvals .cards { margin: 12px 0; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.approvals details.waiting > .cards { position: sticky; bottom: 0; box-shadow: 0 -8px 12px -10px rgba(0, 0, 0, .35); }
+.approvals .card { padding: 8px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.approvals .card + .card { border-top: 1px solid var(--line); }
+.approvals .card h5 { margin: 0; font-size: 14px; flex: 0 0 5.5rem; }
+.approvals .card .status { margin: 0; font-weight: 600; font-size: 14px; }
+.approvals .card .meta { margin: 0; font-size: 13px; }
 .approvals .card .status[data-saved="approve"] { color: var(--ok); }
-.approvals .card .status[data-saved="reject"] { color: var(--warn); }
+.approvals .card .status[data-saved="reject"], .approvals .card .status[data-saved="algorithm_error"] { color: var(--warn); }
 .approvals .card .stale { margin: 0; color: var(--warn); font-size: 14px; }
-.approvals .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.approvals .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.approvals .card .actions { margin-left: auto; align-items: center; }
+.approvals .card .actions[hidden] { display: none; }
+.approvals .card .report label { font-size: 14px; }
+.approvals .card .report select { font: inherit; font-size: 14px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 0 6px; min-height: 36px; max-width: 100%; }
+.approvals .card .actions button, .approvals .card button.quiet { min-height: 36px; padding: 0 12px; font-size: 14px; }
 .approvals .actions button { min-height: 44px; }
 .approvals > button { min-height: 44px; }
-.approvals .actions button.quiet, .approvals .card button.quiet { min-height: 44px; background: none; color: var(--ink); border: 1px solid var(--line); }
+.approvals .actions button.quiet, .approvals .card button.quiet { background: none; color: var(--ink); border: 1px solid var(--line); }
 .approvals .msg { margin: 0; color: var(--warn); font-size: 14px; }
 .approvals .msg:empty { display: none; }
-.approvals .pairs { margin: 4px 0 12px; }
-.approvals .pairs .src { display: block; color: var(--muted); font-size: 14px; margin-bottom: 6px; }
-.approvals .pairs .src b { color: var(--ink); }
-.approvals .pairs .out { display: block; border-left: 3px solid var(--accent); padding-left: 12px; font-size: 18px; }
+.approvals .pairs { display: block; margin: 4px 0 12px; padding: 0; list-style: none; border-left: 3px solid var(--accent); }
+.approvals .pairs li { margin: 0; padding: 6px 0 6px 12px; border: 0; border-radius: 0; background: none; }
+.approvals .pairs .out { display: block; font-size: 18px; }
+.approvals .pairs .out sup { margin-left: 4px; color: var(--muted); font-size: 12px; }
+.approvals .pairs .ask { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.approvals mark.bound { background: var(--soft); color: inherit; border-radius: 4px; padding: 0 3px; }
+.approvals .head h5 { margin: 12px 0 4px; font-size: 13px; color: var(--muted); }
+.approvals ol.sources { display: block; list-style: decimal; margin: 0 0 12px; padding-left: 22px; font-size: 14px; }
+.approvals ol.sources li { margin: 0 0 4px; padding: 0; border: 0; border-radius: 0; background: none; }
+.approvals ol.sources .src { color: var(--muted); }
+.approvals ol.sources .src b { display: inline; color: var(--ink); margin-right: 6px; }
+.approvals ol.sources a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.approvals .head .note, .approvals .head .meta { margin: 0 0 6px; color: var(--muted); font-size: 13px; }
+.approvals .foot details { margin: 0 0 6px; }
+.approvals .foot summary { color: var(--muted); font-size: 13px; padding-block: 6px; }
+.approvals details.older { border-top: 1px solid var(--line); }
+.approvals details.older > summary { padding: 14px 0; color: var(--muted); font-size: 14px; }
+.approvals details.older > details.approval { margin-left: 12px; }
 .approvals .actions a.preview { display: inline-block; min-height: 44px; line-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); text-decoration: none; }
 .approvals .actions a.preview:hover { border-color: var(--accent); color: var(--accent); }
 .approvals ol.sentences, .approvals ul.receipts, .approvals ul.clauses { margin: 0; padding-left: 20px; }
@@ -120,6 +145,7 @@ iframe { width: 100%; height: 100%; border: 0; background: #fff; display: block;
 .assembly-slots form { display: grid; justify-items: start; gap: 6px; margin-top: 8px; }
 .assembly-slots select { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px; min-height: 44px; width: 100%; max-width: 100%; }
 .assembly-slots button { min-height: 44px; margin-top: 8px; }
+.assembly-slots button.assembly-badge { min-height: 0; margin-top: 0; background: var(--accent); color: var(--accent-ink); }
 .assembly-slots .slot-text { margin: 8px 0 6px; padding-left: 12px; border-left: 3px solid var(--accent); font-size: 16px; color: var(--ink); }
 .assembly-slots details { margin-top: 6px; }
 .assembly-slots summary { cursor: pointer; color: var(--muted); font-size: 13px; padding-block: 8px; }
@@ -133,7 +159,7 @@ iframe { width: 100%; height: 100%; border: 0; background: #fff; display: block;
 .letter-host iframe { flex: 1; width: 100%; border: 0; min-height: 0; }
 .approvals details.approval { margin: 0; border-top: 1px solid var(--line); }
 .approvals details.approval > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 14px 0; font-weight: 600; }
-.approvals details.approval > .cards { margin-bottom: 20px; }
+.approvals details.approval > .foot { margin-bottom: 14px; }
 .trail { padding: 20px 24px 32px; max-width: 60rem; }
 .trail h3 { font-size: 20px; margin: 0 0 4px; }
 .trail h4 { font-size: 16px; margin: 0 0 4px; }
@@ -224,6 +250,14 @@ button:disabled { opacity: .5; cursor: default; }
       <summary>Over</summary>
       <div class="menu-body"><p id="meta">Laden…</p></div>
     </details>
+    <details class="menu">
+      <summary>Instellingen</summary>
+      <div class="menu-body settings">
+        <p id="reset-note"></p>
+        <button type="button" id="reset-case" disabled>Zet tekstvakken terug</button>
+        <p id="reset-status" role="status"></p>
+      </div>
+    </details>
   </div>
   <span id="layout-note" class="note" role="status"></span>
 </header>
@@ -274,6 +308,7 @@ const slotStatusLabel = {
   unavailable: 'De tests zijn niet uitgevoerd. Dit tekstvak komt niet in de brief.',
   awaiting_approval: 'Wacht op beoordeling',
   rejected: 'Tekst afgewezen',
+  algorithm_error: 'Fout in het algoritme gemeld',
   ready: 'Klaar voor de brief',
 };
 const slotSubject = {
@@ -282,6 +317,7 @@ const slotSubject = {
   'rule-and-facts': 'Gegevens en toegepaste regel',
   'next-steps': 'Mogelijke vervolgstappen',
   'court-record-and-sole-holder': 'Gezag volgens het register van de rechtbank',
+  'court-record-and-joint-holders': 'Gezag volgens het register van de rechtbank',
 };
 const levelChoices = { A2: 'A2: heel eenvoudig', B1: 'B1: eenvoudig', B2: 'B2: iets moeilijker' };
 // The bands of the reading formula itself; an indication, not a test and not a measured language level.
@@ -301,7 +337,7 @@ const generateErrors = {
   invalid_input: 'Dit verzoek is niet geldig. Bekijk de beschikbare opties.',
   draft_unavailable: 'Het concept kon niet worden gemaakt.',
   unsupported_draft_format: 'De werkbank kon het concept niet lezen.',
-  unchanged_wording: 'De tekst is niet veranderd. De vorige versie blijft afgewezen.',
+  unchanged_wording: 'De tekst is niet veranderd. De vorige versie blijft zoals die was.',
 };
 const generationUncertain = 'We kunnen niet zien of het concept is gemaakt. Bekijk eerst de huidige status van dit tekstvak.';
 const generating = new Set(), generationReadback = new Set(), generationErrors = new Map(), chosenWording = new Map(), chosenLevel = new Map();
@@ -312,6 +348,8 @@ const isRuleSlot = (p) => p?.kind === 'rule_slot';
 const pieceKey = (p) => (isRuleSlot(p) ? p.block_id : p.case);
 // What stays open across the 800 ms refresh: the person's own choice per disclosure.
 const kept = new Map();
+// Set by "Beoordelen" on a tekstvak: the Beoordeling tab then opens only that block's card. The tab's own button clears it.
+let reviewFocus = null;
 // A slot's text with its placeholders marked; the server fills them per case, the workbench never sees the values.
 const slotText = (text) => esc(text).replace(/\{([^{}]*)\}/g, '<span class="ph" title="Wordt per casus ingevuld">$1</span>');
 
@@ -364,6 +402,7 @@ function render(state) {
   if (!selected) selected = (cases.find((c) => c.made) ?? cases[0])?.case ?? (pieces[0] ? pieceKey(pieces[0]) : null);
   renderList();
   renderStage();
+  renderSettings();
   if (tab === 'approvals') renderApprovals(approvalsNow);
   updateChatControls();
   const cost = Object.values(state.usage?.models ?? {}).reduce((sum, m) => sum + (m.cost?.total ?? 0), 0);
@@ -451,17 +490,21 @@ function caseSlotHtml(s, caseId) {
   const wording = chosenWording.get(key);
   const level = chosenLevel.get(s.block_key) ?? piece?.level ?? 'B1';
   const error = generationErrors.get(key) ?? '';
-  const controls = action && ['generate', 'retry', 'revise'].includes(action.kind) ? `<form data-generate="${esc(s.block_key)}" aria-label="${esc(subject)}">
-    ${action.feedback_required ? `<label for="${esc(field)}">Wat moet anders aan de tekst?</label>
+  const redo = action?.kind === 'regenerate';
+  const form = action && ['generate', 'retry', 'revise', 'regenerate'].includes(action.kind) ? `<form data-generate="${esc(s.block_key)}" aria-label="${esc(subject)}">
+    ${redo ? `<span class="slot-meta">Een nieuw concept moet opnieuw door de ambtenaar en de jurist worden goedgekeurd. Tot die tijd staat dit tekstvak niet in de brief.</span>` : ''}
+    ${action.feedback_required || redo ? `<label for="${esc(field)}">Wat moet anders aan de tekst?</label>
       <span class="slot-meta" id="${esc(field)}-help">Kies wat er aan de tekst moet veranderen. De feiten en de uitkomst blijven hetzelfde.</span>
-      <select id="${esc(field)}" name="wording" aria-describedby="${esc(field)}-help" required${on ? ' disabled' : ''}><option value=""></option>${Object.entries(wordingChoices).map(([value, label]) => `<option value="${value}"${value === wording ? ' selected' : ''}>${label}</option>`).join('')}</select>` : ''}
+      <select id="${esc(field)}" name="wording" aria-describedby="${esc(field)}-help"${redo ? '' : ' required'}${on ? ' disabled' : ''}><option value=""></option>${Object.entries(wordingChoices).map(([value, label]) => `<option value="${value}"${value === wording ? ' selected' : ''}>${label}</option>`).join('')}</select>` : ''}
     ${piece?.authoring === 'live' ? `<label for="level-${esc(s.slot_id)}">Taalniveau</label>
       <select id="level-${esc(s.slot_id)}" name="level"${on ? ' disabled' : ''}>${Object.entries(levelChoices).map(([value, label]) => `<option value="${value}"${value === level ? ' selected' : ''}>${label}</option>`).join('')}</select>` : ''}
-    <button type="submit"${on ? ' disabled' : ''}>${action.kind === 'retry' ? 'Probeer opnieuw' : action.kind === 'revise' ? 'Maak een nieuw concept' : 'Maak concepttekst'}</button>
+    <button type="submit"${on ? ' disabled' : ''}>${action.kind === 'retry' ? 'Probeer opnieuw' : action.kind === 'revise' || redo ? 'Maak een nieuw concept' : 'Maak concepttekst'}</button>
   </form>` : '';
+  const controls = redo ? `<details data-keep="redo:${esc(s.block_key)}"><summary>Nieuw concept maken</summary>${form}</details>` : form;
   const text = (piece?.sentences ?? []).map((row) => slotText(row.text)).join(' ');
   const note = status === 'awaiting_approval' ? 'Dit tekstvak komt pas in de brief als de ambtenaar én de jurist deze versie goedkeuren.'
-    : status === 'rejected' ? (action?.feedback_required ? 'Deze versie is afgewezen. Kies wat er aan de tekst moet veranderen.' : piece?.authoring === 'pinned' ? 'Deze versie is afgewezen. Voor dit tekstvak is nog geen nieuwe tekst beschikbaar.' : 'Deze versie is afgewezen. Er is nog geen nieuw concept.') : '';
+    : status === 'rejected' ? (action?.feedback_required ? 'Deze versie is afgewezen. Kies wat er aan de tekst moet veranderen.' : piece?.authoring === 'pinned' ? 'Deze versie is afgewezen. Voor dit tekstvak is nog geen nieuwe tekst beschikbaar.' : 'Deze versie is afgewezen. Er is nog geen nieuw concept.')
+    : status === 'algorithm_error' ? 'Een beoordelaar heeft gemeld dat een bron van het algoritme niet klopt. Dit tekstvak komt niet in de brief; een nieuwe tekst lost dit niet op. De melding staat in het Spoor.' : '';
   const facts = [
     otherCases.length ? ['Ook gebruikt bij', esc(otherCases.join(', '))] : null,
     refs ? ['Bronnen', refs] : null,
@@ -470,10 +513,9 @@ function caseSlotHtml(s, caseId) {
     s.version_sha256 ? ['Controlewaarde', trailCode(s.version_sha256)] : null,
   ].filter(Boolean).map(([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`).join('');
   return `<li data-slot="${esc(s.slot_id)}" data-block="${esc(s.block_key)}" data-status="${esc(status)}">
-    <div class="slot-head"><strong tabindex="-1">${esc(subject)}</strong><span class="assembly-badge ${status === 'ready' ? 'ok' : 'warn'}">${esc(slotStatusLabel[status] ?? status)}</span></div>
+    <div class="slot-head"><strong tabindex="-1">${esc(subject)}</strong><span class="assembly-badge ${status === 'ready' ? 'ok' : 'warn'}">${esc(slotStatusLabel[status] ?? status)}</span>${status === 'awaiting_approval' ? `<button type="button" class="assembly-badge" data-review="${esc(s.block_key)}" title="Open alleen de beoordeling van dit tekstvak">Beoordelen</button>` : ''}</div>
     ${text ? `<p class="slot-text">${text}</p>` : ''}
     ${note ? `<span class="slot-meta">${note}</span>` : ''}
-    ${status === 'awaiting_approval' ? '<button type="button" class="quiet" data-tab="approvals">Naar de beoordeling</button>' : ''}
     ${controls}<p class="slot-message" role="status">${esc(error || (on ? generationBusy : ''))}</p>
     ${facts ? `<details data-keep="slot:${esc(s.block_key)}"><summary>Details</summary><dl>${facts}</dl></details>` : ''}
   </li>`;
@@ -554,7 +596,7 @@ stage.addEventListener('submit', async (event) => {
   if (action.feedback_required && !Object.hasOwn(wordingChoices, wording)) return;
   const key = revisionKey(piece);
   const body = { block_id: piece.block_id, expected_revision_id: action.expected_revision_id };
-  if (action.feedback_required) body.feedback = { wording };
+  if (action.feedback_required || (action.kind === 'regenerate' && Object.hasOwn(wordingChoices, wording))) body.feedback = { wording };
   const level = new FormData(form).get('level');
   if (piece.authoring === 'live' && Object.hasOwn(levelChoices, level)) body.level = level;
   generationErrors.delete(key);
@@ -655,13 +697,47 @@ function setTab(name, draw = true) {
   for (const other of tabs) $('tab-' + other).setAttribute('aria-pressed', String(other === name));
   if (draw) renderStage();
 }
-for (const name of tabs) $('tab-' + name).addEventListener('click', () => setTab(name));
+for (const name of tabs) $('tab-' + name).addEventListener('click', () => { if (reviewFocus) { reviewFocus = null; seenStage = ''; } setTab(name); });
 stage.addEventListener('click', (event) => { const b = event.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
+stage.addEventListener('click', (event) => { const b = event.target.closest('[data-review]'); if (b) { reviewFocus = b.dataset.review; setTab('approvals'); } });
 stage.addEventListener('toggle', (event) => { const id = event.target.dataset?.keep; if (id) kept.set(id, event.target.open); }, true);
 document.addEventListener('click', (event) => { for (const menu of document.querySelectorAll('details.menu[open]')) if (!menu.contains(event.target)) menu.open = false; });
 log.addEventListener('toggle', (event) => { const id = event.target.dataset?.step; if (id) opened[event.target.open ? 'add' : 'delete'](id); }, true);
-list.addEventListener('click', (event) => { const b = event.target.closest('[data-case]'); if (b) { selected = b.dataset.case; renderList(); renderStage(); } });
+list.addEventListener('click', (event) => { const b = event.target.closest('[data-case]'); if (b) { selected = b.dataset.case; reviewFocus = null; resetStatus.textContent = ''; renderList(); renderStage(); renderSettings(); } });
 document.addEventListener('click', (event) => { const b = event.target.closest('[data-say]'); if (b && !busy) send(b.dataset.say); });
+
+// Settings: put the selected case's tekstvakken back to "missing". A shared tekstvak takes the other cases that use it along.
+const resetButton = $('reset-case'), resetNote = $('reset-note'), resetStatus = $('reset-status');
+let resetting = false;
+function resetScope() {
+  const asm = assemblies.find((a) => a.case === selected);
+  const filled = (asm?.slots ?? []).map((s) => pieces.find((p) => isRuleSlot(p) && p.block_id === s.block_key)).filter((p) => p && p.status !== 'missing');
+  const others = [...new Set(filled.flatMap((p) => p.applies_to))].filter((id) => id !== selected).map((id) => title(cases.find((c) => c.case === id) ?? { case: id }));
+  return { asm, count: filled.length, others };
+}
+function renderSettings() {
+  const { asm, count, others } = resetScope();
+  resetButton.disabled = resetting || !count;
+  resetNote.textContent = !asm ? 'Kies eerst een casus.'
+    : !count ? `Bij “${asm.heading}” ontbreken alle tekstvakken al. Er is niets om terug te zetten.`
+    : `Zet ${count === 1 ? 'het tekstvak' : `de ${count} tekstvakken`} van “${asm.heading}” terug naar ‘ontbreekt’. De concepten en goedkeuringen vervallen.${others.length ? ` Dit raakt ook: ${others.join(', ')}.` : ''}`;
+}
+resetButton.addEventListener('click', async () => {
+  const { asm, count } = resetScope();
+  if (resetting || !asm || !count || !confirm(`${resetNote.textContent} Doorgaan?`)) return;
+  resetting = true;
+  resetStatus.textContent = 'Terugzetten…';
+  renderSettings();
+  try {
+    const response = await fetch('/api/cases/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ case: asm.case }) });
+    resetStatus.textContent = response.ok ? `De tekstvakken van “${asm.heading}” zijn teruggezet.` : 'Terugzetten is niet gelukt.';
+  } catch { resetStatus.textContent = 'We kunnen niet zien of het terugzetten is gelukt. Bekijk de tekstvakken.'; }
+  finally {
+    resetting = false;
+    stateEpoch++;
+    await tick();
+  }
+});
 
 function updateChatControls() {
   const locked = switchingChat || chatUncertain || sendingChat;
@@ -749,7 +825,7 @@ const trailRow = (label, value) => `<dt>${label}</dt><dd>${value}</dd>`;
 const evidenceName = { given: 'gegeven', title: 'titel' };
 // Evidence is a list of rule lines (Bert, Mees) or a short text (Nathan).
 const evidenceText = (e) => (Array.isArray(e) ? e.map((x) => `${esc(evidenceName[x.kind] ?? x.kind)} regel ${x.line}`).join(', ') : typeof e === 'string' ? esc(e) : '');
-const actionName = { letter_prepared: 'Briefvoorbeeld gemaakt', letter_refused: 'Systeem maakte geen brief', meaning_check: 'Controle van de betekenis', piece_draft: 'Concepttekst opgesteld', piece_test: 'Broncontroles voor het tekstvak' };
+const actionName = { letter_prepared: 'Briefvoorbeeld gemaakt', letter_refused: 'Systeem maakte geen brief', meaning_check: 'Controle van de betekenis', piece_draft: 'Concepttekst opgesteld', piece_test: 'Broncontroles voor het tekstvak', piece_reset: 'Tekstvak teruggezet naar ontbreekt' };
 const checkName = { pass: 'Controle geslaagd', person: 'Een persoon moet de tekst beoordelen', unavailable: 'Controle niet beschikbaar' };
 const testName = { pending: 'Nog geen uitslag van de broncontroles', passed: 'Broncontroles geslaagd', failed: 'Niet alle broncontroles zijn geslaagd', unavailable: 'Broncontroles niet beschikbaar' };
 const pieceTestNote = 'Het systeem controleert de bronversie en de verwijzingen bij elke zin. Een geslaagde controle zegt niet of de tekst hetzelfde betekent als de regel. Het is ook geen goedkeuring van een ambtenaar of jurist.';
@@ -792,8 +868,8 @@ function trailHtml(data, name, piece = false) {
     }
     return `<li><b>${esc(actionName[e.action] ?? e.action)}</b>${meta.map((line) => `<span class="meta">${line}</span>`).join('')}${e.action === 'piece_test' ? `<span class="meta note">${pieceTestNote}</span>` : ''}</li>`;
   });
-  const humanTitle = { ambtenaar: { approve: 'Ambtenaar keurde deze versie goed', reject: 'Ambtenaar wees deze versie af' }, jurist: { approve: 'Jurist keurde deze versie goed', reject: 'Jurist wees deze versie af' } };
-  const humanRows = (data.human_decisions ?? []).map((e) => `<li><b>${esc(humanTitle[e.role]?.[e.decision] ?? `${e.role} ${e.decision}`)}</b>${e.demo_only ? '<span class="tag">Demo</span>' : ''}<span class="meta">${stamp(e.recorded_at_ms)} · aanvraag ${trailCode(e.request_id)}</span><span class="meta">Controlewaarde van deze versie: ${trailCode(e.version_sha256)}</span></li>`);
+  const humanTitle = { ambtenaar: { approve: 'Ambtenaar keurde deze versie goed', reject: 'Ambtenaar wees deze versie af', algorithm_error: 'Ambtenaar meldde een fout in het algoritme' }, jurist: { approve: 'Jurist keurde deze versie goed', reject: 'Jurist wees deze versie af', algorithm_error: 'Jurist meldde een fout in het algoritme' } };
+  const humanRows = (data.human_decisions ?? []).map((e) => `<li><b>${esc(humanTitle[e.role]?.[e.decision] ?? `${e.role} ${e.decision}`)}</b>${e.demo_only ? '<span class="tag">Demo</span>' : ''}<span class="meta">${stamp(e.recorded_at_ms)} · aanvraag ${trailCode(e.request_id)}</span>${e.source_id ? `<span class="meta">Gemelde bron: ${trailCode(e.source_id)}</span>` : ''}<span class="meta">Controlewaarde van deze versie: ${trailCode(e.version_sha256)}</span></li>`);
   return `<h3>Spoor van ${esc(name)}</h3><p class="lead">Welke gegevens en regel zijn gebruikt? Wat is er vastgelegd?</p>${inputSection}${ruleSection}
     <section><h4>Acties van het systeem</h4><p>Hier staat wat het systeem zelf heeft gedaan of tegengehouden.</p>${systemRows.length ? `<ol>${systemRows.join('')}</ol>` : '<p class="none">Nog geen acties vastgelegd.</p>'}</section>
     <section><h4>Beslissingen van mensen</h4><p>Hier staan alleen beoordelingen die een ambtenaar of jurist in deze werkbank heeft vastgelegd.</p>${humanRows.length ? `<ol>${humanRows.join('')}</ol>` : '<p class="none">Nog geen beoordelingen door mensen vastgelegd.</p>'}</section>`;
@@ -828,7 +904,8 @@ stage.addEventListener('toggle', (event) => { const id = event.target.dataset?.t
 // --- approvals: two role cards per request. A person decides on the card of their role; the agent has no way to answer a card.
 const approvalRoles = ['ambtenaar', 'jurist'];
 const cardTitle = { ambtenaar: 'Beoordeling door een ambtenaar', jurist: 'Beoordeling door een jurist' };
-const decisionTitle = { approve: 'Goedgekeurd voor deze versie', reject: 'Afgewezen voor deze versie' };
+const roleName = { ambtenaar: 'Ambtenaar', jurist: 'Jurist' };
+const decisionTitle = { approve: 'Goedgekeurd voor deze versie', reject: 'Afgewezen voor deze versie', algorithm_error: 'Fout in het algoritme gemeld' };
 const staleText = 'Deze versie is gewijzigd. Open de nieuwe versie om die te beoordelen.';
 const staleAloneText = 'Deze versie is niet meer actief. Er is geen nieuwere versie om te beoordelen.';
 const approvalMessage = {
@@ -913,6 +990,7 @@ const approvalTitle = (request, piece) => {
 const approvalState = (request) => {
   const made = approvalRoles.map((role) => request.decisions?.[role]?.decision ?? null);
   if (!request.current) return ['Oude versie', 'warn'];
+  if (made.includes('algorithm_error')) return ['Algoritme fout gemeld', 'warn'];
   if (made.includes('reject')) return ['Afgewezen', 'warn'];
   if (made.every((decision) => decision === 'approve')) return ['Goedgekeurd', 'ok'];
   return [made.some(Boolean) ? '1 van 2 beoordeeld' : 'Wacht op beoordeling', 'warn'];
@@ -944,26 +1022,45 @@ const approvalHead = (request) => {
   const target = kind === 'rule_slot' && sentences.length ? targets.find((t) => t.case === selected) ?? targets[0] : null;
   const targetCase = target && cases.find((c) => c.case === target.case);
   const inputs = target ? piece?.inputs : null;
-  const claim = (sentence) => { const row = (inputs?.claims ?? []).find((item) => item.id === sentence.id); return row ? `<span class="src"><b>Gevraagde bewering</b>${esc(row.claim)}</span>` : ''; };
-  const pairs = target ? `${inputs ? `<p class="meta">Invoer voor het model: de openbare regels</p><ul class="clauses">${inputs.public_clauses.map((clause) => `<li>${esc(clause)}</li>`).join('')}</ul>` : ''}
-    <p class="meta">${inputs ? 'Per zin: eerst de gevraagde bewering en de bronnen' : 'Per zin: eerst de bron'} (${esc(targetCase ? title(targetCase) : target.case)}), daaronder de tekst${inputs ? ' van het model' : ''}.</p>
-    <ol class="pairs">${sentences.map((sentence) => `<li>${claim(sentence)}${(sentence.source_ids ?? []).map((id) => ruleSlotSourceHtml(target, id)).join('')}<span class="out">${slotText(sentence.text)}</span></li>`).join('')}</ol>
-    ${piece?.level || piece?.readability ? `<p class="meta">${[piece.level ? `Gevraagd taalniveau: ${esc(piece.level)}` : '', piece.readability ? readingText(piece.readability) : ''].filter(Boolean).join(' · ')}</p>` : ''}` : '';
+  const claim = (sentence) => { const row = (inputs?.claims ?? []).find((item) => item.id === sentence.id); return row ? `<span class="ask">Gevraagd aan het model: ${esc(row.claim)}</span>` : ''; };
+  // The text under review comes first, as this case's letter will show it; each source is listed once and cited by number.
+  const order = [...new Set(sentences.flatMap((sentence) => sentence.source_ids ?? []))];
+  const cites = (sentence) => (sentence.source_ids ?? []).length ? `<sup aria-label="Bronnen">${sentence.source_ids.map((id) => order.indexOf(id) + 1).sort((a, b) => a - b).join(', ')}</sup>` : '';
+  const values = target ? pieces.find((p) => isRuleSlot(p) && p.block_id === request.block_id)?.bindings?.[target.case] : null;
+  const bound = (text) => esc(text).replace(/\{([^{}]*)\}/g, (all, key) => typeof values?.[key] === 'string'
+    ? `<mark class="bound" title="Ingevuld uit de casus (${key}), niet door het model">${esc(values[key])}</mark>` : `<span class="ph" title="Wordt per casus ingevuld">${key}</span>`);
+  const others = target ? targets.filter((t) => t.case !== target.case).map((t) => caseName(t.case)) : [];
+  const pairs = target ? `<ol class="pairs">${sentences.map((sentence) => `<li><span class="out">${bound(sentence.text)}${cites(sentence)}</span>${claim(sentence)}</li>`).join('')}</ol>
+    ${others.length ? `<p class="meta">De namen zijn ingevuld voor ${esc(targetCase ? title(targetCase) : target.case)}. Dit tekstvak staat ook in de brief van: ${esc(others.join(', '))}.</p>` : ''}
+    <h5>Bronnen</h5><ol class="sources">${order.map((id) => `<li>${ruleSlotSourceHtml(target, id)}</li>`).join('')}</ol>` : '';
+  const folded = (key, summary, body) => `<details data-keep="${esc(key)}"${kept.get(key) ? ' open' : ''}><summary>${summary}</summary>${body}</details>`;
+  const modelInput = inputs ? folded(`inputs:${request.id}`, 'Invoer voor het model: de openbare regels', `<ul class="clauses">${inputs.public_clauses.map((clause) => `<li>${esc(clause)}</li>`).join('')}</ul>`) : '';
+  const reading = target && (piece?.level || piece?.readability) ? folded(`reading:${request.id}`, 'Taalniveau en leesbaarheid',
+    `<p class="meta">${[piece.level ? `Gevraagd taalniveau: ${esc(piece.level)}` : '', piece.readability ? readingText(piece.readability) : ''].filter(Boolean).join(' · ')}</p>`) : '';
   // The whole text shows on its own only where the sentences above do not already spell it out.
   const whole = target && sentences.map((sentence) => sentence.text).join(' ') === request.text ? '' : `<blockquote>${esc(request.text)}</blockquote>`;
-  return `${pairs}${whole}
-    ${notes.map((note) => `<p>${esc(note)}</p>`).join('')}
-    <p>Beide beoordelingen gelden alleen voor deze versie van de tekst.</p>
-    ${preview}${details}`;
+  return { head: `${pairs}${whole}
+    ${[...notes, 'Beide beoordelingen gelden alleen voor deze versie van de tekst.'].map((note) => `<p class="note">${esc(note)}</p>`).join('')}`,
+    foot: `${preview}${modelInput}${reading}${details}` };
+};
+// The sources a reviewer can report, numbered as the list above the cards numbers them.
+const reportSources = (request) => {
+  const targets = request.version?.targets ?? [], target = targets.find((t) => t.case === selected) ?? targets[0];
+  const order = [...new Set((request.version?.sentences ?? []).flatMap((sentence) => sentence.source_ids ?? []))];
+  return order.map((id, index) => { const label = target?.sources?.[id]?.label; return [id, `${index + 1}. ${pieceRefLabels[label] ?? label ?? id}`]; });
 };
 const approvalCard = (request, role, newer) => {
   const saved = request.decisions?.[role] ?? null;
   const usable = request.current && !saved;
-  return `<h5>${cardTitle[role]}</h5>
+  const sources = approvalKind(request) === 'rule_slot' ? reportSources(request) : [];
+  const pick = `report-${request.id}-${role}`;
+  return `<h5 title="${cardTitle[role]}">${roleName[role]}</h5>
     <p class="status" data-saved="${saved ? esc(saved.decision) : ''}">${esc(saved ? decisionTitle[saved.decision] ?? saved.decision : 'Wacht op beoordeling')}</p>
     ${saved ? `<p class="meta">${stamp(saved.recorded_at_ms)}</p>` : ''}
+    ${saved?.source_id ? `<p class="meta">Gemelde bron: ${esc(sources.find(([id]) => id === saved.source_id)?.[1] ?? saved.source_id)}</p>` : ''}
     ${request.current ? '' : `<p class="stale">${newer ? staleText : staleAloneText}</p>${newer ? '<button type="button" class="quiet" data-open="' + esc(newer.id) + '">Open de nieuwe versie</button>' : ''}`}
-    ${usable ? `<div class="actions"><button type="button" data-decide="approve">Deze versie goedkeuren</button><button type="button" class="quiet" data-decide="reject">Deze versie afwijzen</button></div>` : ''}
+    ${usable ? `<div class="actions"><button type="button" data-decide="approve" title="Deze versie goedkeuren">Goedkeuren</button><button type="button" class="quiet" data-decide="reject" title="Deze versie afwijzen">Afwijzen</button>${sources.length ? '<button type="button" class="quiet" data-report title="Meld dat een bron van het algoritme niet klopt">Algoritme fout</button>' : ''}</div>` : ''}
+    ${usable && sources.length ? `<div class="actions report" hidden><label for="${esc(pick)}">Welke bron klopt niet?</label><select id="${esc(pick)}">${sources.map(([id, label]) => `<option value="${esc(id)}">${esc(label)}</option>`).join('')}</select><button type="button" data-decide="algorithm_error" title="Meld deze bron als fout">Meld fout</button><button type="button" class="quiet" data-report>Annuleer</button></div>` : ''}
     <p class="msg" role="alert"></p>`;
 };
 function renderApprovals(approvals) {
@@ -972,16 +1069,25 @@ function renderApprovals(approvals) {
   const matchesSelected = (r) => r.block_id === selected || r.case === selected || (r.purpose === 'rule_slot_review' && (r.version?.targets ?? []).some((t) => t.case === selected));
   // Only the cards of the selected case or text piece show; a text piece that serves several cases shows under each.
   const requests = (approvals?.requests ?? []).filter((r) => !selected || matchesSelected(r));
-  const top = JSON.stringify([requests.map((r) => r.id), selected]);
-  if (host.dataset.top !== top) {
+  const top = JSON.stringify([requests.map((r) => [r.id, r.current]), selected, reviewFocus]);
+  const fresh = host.dataset.top !== top;
+  if (fresh) {
     host.dataset.top = top;
     const scope = cases.find((c) => c.case === selected);
     host.innerHTML = `<h3>Beoordeling${scope ? ': ' + esc(title(scope)) : ''}</h3><p class="lead">Dit is een demo. De werkbank controleert niet wie u bent.</p>` +
       (requests.length ? '' : '<p class="none">Er zijn nog geen beoordelingskaarten.</p><button type="button" data-say="Open de twee beoordelingskaarten">Vraag oefenkaarten aan</button>');
-    for (const request of requests) {
+    // Versions that no longer count sit together in one closed group below the current ones.
+    const olderKey = `older:${selected ?? ''}`, olderCount = requests.filter((r) => !r.current).length;
+    let older = null;
+    for (const request of [...requests.filter((r) => r.current), ...requests.filter((r) => !r.current)]) {
       // Open by default only where a decision is still asked; a person's own choice wins after that.
       const waiting = request.current && !approvalRoles.every((role) => request.decisions?.[role]);
-      host.insertAdjacentHTML('beforeend', `<details class="approval" data-request="${esc(request.id)}" data-keep="request:${esc(request.id)}"${kept.get('request:' + request.id) ?? waiting ? ' open' : ''}><summary></summary><div class="head"></div><div class="cards"></div></details>`);
+      if (!request.current && !older) {
+        host.insertAdjacentHTML('beforeend', `<details class="older"${reviewFocus ? '' : ` data-keep="${esc(olderKey)}"${kept.get(olderKey) ? ' open' : ''}`}><summary>Eerdere versies (${olderCount})</summary></details>`);
+        older = host.lastElementChild;
+      }
+      (request.current ? host : older).insertAdjacentHTML('beforeend', `<details class="approval" data-request="${esc(request.id)}"${reviewFocus ? (request.current && request.block_id === reviewFocus ? ' open' : '')
+        : ` data-keep="request:${esc(request.id)}"${kept.get('request:' + request.id) ?? waiting ? ' open' : ''}`}><summary></summary><div class="head"></div><div class="cards"></div><div class="foot"></div></details>`);
     }
   }
   // Only the part whose state changed is rebuilt, so the 800 ms refresh never takes focus from a card.
@@ -991,7 +1097,13 @@ function renderApprovals(approvals) {
     const head = JSON.stringify([request.text, request.version_sha256, request.purpose ?? null, request.current, request.source ?? null,
       request.check_status ?? null, request.attempts ?? null, request.revision_id ?? null,
       approvalRoles.map((role) => request.decisions?.[role]?.decision ?? null), piece?.render_eligible ?? null, piece?.test_status ?? null, (piece?.tests ?? []).map((t) => [t.id, t.status, t.reason])]);
-    if (section.dataset.head !== head) { section.dataset.head = head; section.querySelector('.head').innerHTML = approvalHead(request); }
+    if (section.dataset.head !== head) {
+      section.dataset.head = head;
+      const parts = approvalHead(request);
+      section.querySelector('.head').innerHTML = parts.head;
+      section.querySelector('.foot').innerHTML = parts.foot;
+    }
+    section.classList.toggle('waiting', Boolean(request.current && !approvalRoles.every((role) => request.decisions?.[role])));
     const [stateText, tone] = approvalState(request);
     const line = `<span>${esc(approvalTitle(request, piece))}</span><span class="assembly-badge ${tone}">${esc(stateText)}</span>`;
     const summary = section.querySelector('summary');
@@ -1005,12 +1117,20 @@ function renderApprovals(approvals) {
       if (card.dataset.sig !== sig) { card.dataset.sig = sig; card.innerHTML = approvalCard(request, role, newer); }
     }
   }
+  if (fresh && reviewFocus) { const target = host.querySelector('details.approval[open]'); target?.scrollIntoView({ block: 'start' }); target?.querySelector('summary')?.focus(); }
 }
 stage.addEventListener('click', async (event) => {
   const open = event.target.closest('[data-open]');
   if (open) {
     const target = $('approvals')?.querySelector(`[data-request="${CSS.escape(open.dataset.open)}"]`);
-    if (target) { target.open = true; target.scrollIntoView({ block: 'start' }); target.querySelector('summary')?.focus(); }
+    if (target) { const group = target.closest('details.older'); if (group) group.open = true; target.open = true; target.scrollIntoView({ block: 'start' }); target.querySelector('summary')?.focus(); }
+    return;
+  }
+  const report = event.target.closest('[data-report]');
+  if (report) {
+    const rows = report.closest('[data-role]').querySelectorAll('.actions');
+    for (const row of rows) row.hidden = !row.hidden;
+    [...rows].find((row) => !row.hidden)?.querySelector('select, [data-report]')?.focus();
     return;
   }
   const b = event.target.closest('[data-decide]');
@@ -1026,7 +1146,8 @@ stage.addEventListener('click', async (event) => {
     const response = await fetch('/api/approvals/decision', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ request_id: request.id, version_sha256: request.version_sha256, decision: b.dataset.decide, role }),
+      body: JSON.stringify({ request_id: request.id, version_sha256: request.version_sha256, decision: b.dataset.decide, role,
+        ...(b.dataset.decide === 'algorithm_error' ? { source_id: card.querySelector('select').value } : {}) }),
     });
     status = response.status; payload = await response.json().catch(() => null);
   } catch { status = 0; }

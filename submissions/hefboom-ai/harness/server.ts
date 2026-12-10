@@ -18,8 +18,9 @@ import { Approvals, approvalDecisionHandler, approvalView, approvalsExtension } 
 import { checksExtension } from "./checks.ts";
 import { printLocalPdf } from "./local_pdf.ts";
 import { activeChatRoute, openActiveChat } from "./active_chat.ts";
-import { RuleSlots, generateRuleSlot, generateSlotExtension, ruleSlotView, type Catalog } from "./rule_slot_store.ts";
+import { RuleSlots, generateRuleSlot, generateSlotExtension, resetCaseSlots, ruleSlotView, type Catalog } from "./rule_slot_store.ts";
 import { pieceGenerationRoute } from "./piece_generation_route.ts";
+import { caseResetRoute } from "./case_reset_route.ts";
 import { assembleRuleSlots, manifestFor, ruleSlotLetterRoute, ruleSlotLetterTools, type LetterLink } from "./rule_slot_letters.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -78,7 +79,8 @@ registry.install(defineExtension({
 		"- All assembled letters use the current approved version of every required rule slot; name all blockers. Do not use old templates or earlier previews as a substitute.",
 		"- On an explicit request, use generate_piece to draft and test a missing or retryable block in one operation. Live drafting receives only public clauses and generic claim instructions. A rejected live draft can be revised only with the person's chosen wording feedback. Never fill blocked text yourself, supply stock text for a failed live draft, or retry without a new request.",
 		"- De automatische tests controleren de vereisten voor het tekstvak, niet of de tekst hetzelfde zegt als de bronnen. De ambtenaar en jurist controleren de betekenis en beslissen ieder over precies de geteste versie. Jij legt geen besluit vast. Gebruik de tekst pas in de brief na beide goedkeuringen.",
-		"- Nathan has no municipal decision.",
+		"- A reviewer can report an algorithm error on one source of a block (status algorithm_error). That block stays out of every letter and new wording cannot fix it; say which source was reported and never redraft it.",
+		"- Nathan has no municipal decision, in either of his two cases: nathan and nathansamen are separate fictional test situations.",
 		"- When the pipeline refuses a case, say so and say what is missing. Do not fill the gap.",
 		"- All cases are fictional test cases.",
 		"How you answer:",
@@ -136,6 +138,8 @@ const handleGeneration = pieceGenerationRoute(`127.0.0.1:${PORT}`, generate, () 
 	read: async () => ({ store: await readSlots(), cards: (await readApprovals()).requests }),
 	commit: (change) => root.commit(change, context), id: randomUUID(), now: Date.now,
 }));
+const handleReset = caseResetRoute(`127.0.0.1:${PORT}`, resetCaseSlots(readCatalog),
+	() => ({ commit: (change) => root.commit(change, context), id: randomUUID(), now: Date.now }));
 
 const server = createServer(async (request, response) => {
 	const send = (status: number, type: string, payload: string | Buffer) => { response.writeHead(status, { "Content-Type": type, "Cache-Control": "no-store" }); response.end(payload); };
@@ -150,6 +154,8 @@ const server = createServer(async (request, response) => {
 		if (decision) return send(decision.status, "application/json", JSON.stringify(decision.payload));
 		const generation = await handleGeneration(request);
 		if (generation) return send(generation.status, "application/json", JSON.stringify(generation.payload));
+		const reset = await handleReset(request);
+		if (reset) return send(reset.status, "application/json", JSON.stringify(reset.payload));
 		const chatReply = await handleChat(request);
 		if (chatReply) return send(chatReply.status, "application/json", JSON.stringify(chatReply.payload));
 		send(404, "text/plain", "not found");

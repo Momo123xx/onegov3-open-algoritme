@@ -17,7 +17,8 @@ import { Approvals, approvalDecisionHandler, approvalView } from "./approvals.ts
 import { ActiveChat, activeChatRoute, openActiveChat } from "./active_chat.ts";
 import { printLocalPdf } from "./local_pdf.ts";
 import { assembleRuleSlots, ruleSlotLetterRoute, ruleSlotLetterTools } from "./rule_slot_letters.ts";
-import { RuleSlots, generateRuleSlot, generateSlotExtension, preUpgradeBaselineTools, ruleSlotView, type Catalog } from "./rule_slot_store.ts";
+import { RuleSlots, generateRuleSlot, generateSlotExtension, preUpgradeBaselineTools, resetCaseSlots, ruleSlotView, type Catalog } from "./rule_slot_store.ts";
+import { caseResetRoute } from "./case_reset_route.ts";
 import { bindSentence, blockId, blockVersion, verifyBlock, type BlockKey } from "./rule_slots.ts";
 import { authoredSentences, authoringRequest, type DraftRequest } from "./rule_slot_authoring.ts";
 import { CaseTrail } from "./trail.ts";
@@ -36,7 +37,10 @@ const PRE_UPGRADE_VERSIONS = {
 
 test("isolated simulated role actions clear eight exact blocks; Nathan reuses the tested age block", async () => {
 	const pipeline = fileURLToPath(new URL("./pipeline.py", import.meta.url));
-	const data: Catalog = JSON.parse(execFileSync("python3", ["-B", pipeline, "rule_slot_input"], { encoding: "utf8" }));
+	const full: Catalog = JSON.parse(execFileSync("python3", ["-B", pipeline, "rule_slot_input"], { encoding: "utf8" }));
+	// The fourth case has its own test below. The first three run here without it: their eight blocks are the same with or without it.
+	const data: Catalog = { blocks: full.blocks.filter((block) => !block.targets.some((target) => target.case === "nathansamen")),
+		profiles: full.profiles.filter((row) => row.case !== "nathansamen") };
 	assert.equal(data.blocks.length, 8);
 	assert.equal(data.blocks.flatMap((block) => block.draft ?? []).length, 31);
 	const courtContract = data.blocks.find((block) => block.authoring)!;
@@ -221,7 +225,7 @@ test("isolated simulated role actions clear eight exact blocks; Nathan reuses th
 			assert.equal(bad.review_request_id, null);
 			await denied("nathan");
 			response = JSON.stringify(accepted);
-			const updated = await tool("generate_piece", { block_id: courtId, expected_revision_id: bad.revision_id });
+			let updated = await tool("generate_piece", { block_id: courtId, expected_revision_id: bad.revision_id });
 			assert.equal(updated.status, "awaiting_approval");
 			assert.notEqual(updated.version_sha256, initial.version_sha256);
 			assert.deepEqual(updated.sentences.map((row: { text: string }) => row.text), accepted);
@@ -230,10 +234,25 @@ test("isolated simulated role actions clear eight exact blocks; Nathan reuses th
 			const review = (await cards()).find((card) => card.id === updated.review_request_id)!;
 			assert.deepEqual(review.decisions, { ambtenaar: null, jurist: null });
 			assert.equal((await decide("jurist", initial.review_request_id, initial.version_sha256))?.status, 409);
+			// A live block can be drafted again while it awaits approval: the same text is refused, a new text replaces the card.
+			assert.equal((await viewSlot(courtId)).action?.kind, "regenerate");
+			assert.equal((await button({ block_id: courtId, expected_revision_id: updated.revision_id }))?.status, 422);
+			response = JSON.stringify(accepted.with(1, "De gemeente heeft het register van de rechtbank bekeken."));
+			const redraft = await tool("generate_piece", { block_id: courtId, expected_revision_id: updated.revision_id, feedback: { wording: "shorter" } });
+			assert.equal(redraft.status, "awaiting_approval");
+			assert.notEqual(redraft.version_sha256, updated.version_sha256);
+			assert.equal((await decide("jurist", updated.review_request_id, updated.version_sha256))?.status, 409);
+			response = JSON.stringify(accepted);
+			updated = await tool("generate_piece", { block_id: courtId, expected_revision_id: redraft.revision_id });
+			assert.equal(updated.status, "awaiting_approval");
 			assert.equal((await decide("jurist", updated.review_request_id, updated.version_sha256))?.status, 200);
 			await denied("nathan");
 			assert.equal((await decide("ambtenaar", updated.review_request_id, updated.version_sha256))?.status, 200);
 			assert.equal((await tool("make_letter", { case: "nathan" })).status, "ready");
+			// Approved live text offers a redraft; a redraft with the same text changes nothing.
+			assert.equal((await viewSlot(courtId)).action?.kind, "regenerate");
+			assert.equal((await button({ block_id: courtId, expected_revision_id: updated.revision_id }))?.status, 422);
+			assert.equal((await viewSlot(courtId)).status, "ready");
 			assert.deepEqual(await approvedEvidence(), beforeRestart);
 			for (const key of ["mees", "bert", "nathan"]) {
 				const result = await tool("inspect_letter", { case: key });
@@ -393,6 +412,119 @@ test("a rejected pinned baseline without a source-pinned alternative cannot be r
 				{ status: 409, payload: { error: "action_not_allowed" } });
 			assert.deepEqual(await read(), rejected);
 			assert.equal(authorCalls, 0);
+		} finally { await harness.close(context); }
+	} finally { await rm(directory, { recursive: true, force: true }); }
+});
+
+test("a reviewer reports one source as an algorithm error: the block leaves every letter, offers no redraft, and the trail names the source", async () => {
+	const pipeline = fileURLToPath(new URL("./pipeline.py", import.meta.url));
+	const catalog: Catalog = JSON.parse(execFileSync("python3", ["-B", pipeline, "rule_slot_input"], { encoding: "utf8" }));
+	const directory = await mkdtemp(join(tmpdir(), "bode-algorithm-error-"));
+	try {
+		const harness = await Harness.open(await openNodeSqliteStorage(join(directory, "slots.sqlite")), { models: createModels(), registry: createRegistry() }, context);
+		try {
+			const root = await harness.root(context);
+			const generate = generateRuleSlot(async () => catalog, async () => { throw new Error("should not call authoring"); });
+			const read = async () => ({ store: await harness.snapshot(RuleSlots, context), cards: approvalView(await harness.snapshot(Approvals, context)).requests });
+			let task = 0;
+			const access = () => ({ read, commit: (fn) => root.commit(fn, context), id: `host-${++task}`, now: () => task });
+			const block_id = "shared-minority/under-18";
+			const drafted = await generate({ block_id, expected_revision_id: null }, access());
+			assert("review_request_id" in drafted.payload);
+			const { review_request_id, revision_id, version_sha256 } = drafted.payload;
+			const contract = catalog.blocks.find((block) => blockId(block) === block_id)!;
+			const [source_id, other] = Object.keys(contract.targets[0].sources);
+			const origin = "http://127.0.0.1:8770";
+			const route = approvalDecisionHandler(origin, (work) => root.commit(work, context), () => 7);
+			const decide = async (body: object) => (await route(Object.assign(Readable.from([JSON.stringify({ request_id: review_request_id, version_sha256, ...body })]),
+				{ url: "/api/approvals/decision", method: "POST", headers: { origin, "content-type": "application/json" } }) as unknown as IncomingMessage))?.status;
+			const report = { role: "jurist", decision: "algorithm_error" };
+			assert.equal(await decide(report), 400); // A report must name a source.
+			assert.equal(await decide({ ...report, source_id: "not-a-source" }), 400);
+			assert.equal(await decide({ role: "jurist", decision: "approve", source_id }), 400);
+			assert.equal((await read()).cards[0].decisions.jurist, null);
+			assert.equal(await decide({ ...report, source_id }), 200);
+			assert.equal(await decide({ ...report, source_id }), 200); // The same report again changes nothing.
+			if (other) assert.equal(await decide({ ...report, source_id: other }), 409);
+			assert.equal(await decide({ role: "jurist", decision: "approve" }), 409);
+			// The other role's approval cannot outvote the report.
+			assert.equal(await decide({ role: "ambtenaar", decision: "approve" }), 200);
+			const reported = await read();
+			assert.deepEqual(reported.cards[0].decisions.jurist, { decision: "algorithm_error", recorded_at_ms: 7, source_id });
+			const row = ruleSlotView(catalog, reported.store, reported.cards).find((item) => item.block_id === block_id)!;
+			assert.equal(row.status, "algorithm_error");
+			assert.equal(row.action, null);
+			for (const key of ["mees", "bert", "nathan"]) {
+				const manifest = assembleRuleSlots(catalog, reported.store, reported.cards, key)!.manifest;
+				assert.equal(manifest.status, "blocked");
+				assert.equal(manifest.slots.find((slot) => slot.block_key === block_id)?.status, "algorithm_error");
+				const events = (await harness.snapshot(CaseTrail, key, context))?.events.filter((event) => event.kind === "human_decision") ?? [];
+				assert.deepEqual(events.map((event) => [event.role, event.decision, event.source_id]), [["jurist", "algorithm_error", source_id], ["ambtenaar", "approve", undefined]]);
+			}
+			assert.deepEqual(await generate({ block_id, expected_revision_id: revision_id }, access()), { status: 409, payload: { error: "action_not_allowed" } });
+		} finally { await harness.close(context); }
+	} finally { await rm(directory, { recursive: true, force: true }); }
+});
+
+test("the fourth case starts with both blocks missing; one request per block drafts and tests it, it shares no block, and a reset empties it again", async () => {
+	const pipeline = fileURLToPath(new URL("./pipeline.py", import.meta.url));
+	const catalog: Catalog = JSON.parse(execFileSync("python3", ["-B", pipeline, "rule_slot_input"], { encoding: "utf8" }));
+	const slug = "nathansamen";
+	const [ageId, courtId] = catalog.profiles.find((row) => row.case === slug)!.keys.map(blockId);
+	const own = catalog.blocks.filter((block) => block.targets.some((target) => target.case === slug));
+	assert.deepEqual(own.map(blockId), [ageId, courtId]);
+	assert(own.every((block) => block.targets.length === 1));
+	const drafted = ["In het persoonsregister staat dat beide ouders gezag hebben.",
+		"Dat gegeven komt uit een uittreksel van het gezagsregister van de rechtbank.",
+		"Volgens het programma hebben {legal_parents} samen gezag over {subject}."];
+	const directory = await mkdtemp(join(tmpdir(), "bode-fourth-case-"));
+	try {
+		const harness = await Harness.open(await openNodeSqliteStorage(join(directory, "slots.sqlite")), { models: createModels(), registry: createRegistry() }, context);
+		try {
+			const root = await harness.root(context);
+			const requests: DraftRequest[] = [];
+			const generate = generateRuleSlot(async () => catalog, async (request) => { requests.push(request); return JSON.stringify(drafted); });
+			const read = async () => ({ store: await harness.snapshot(RuleSlots, context), cards: approvalView(await harness.snapshot(Approvals, context)).requests });
+			let task = 0;
+			const access = () => ({ read, commit: (fn) => root.commit(fn, context), id: `host-${++task}`, now: () => task });
+			const letter = async () => { const { store, cards } = await read(); return assembleRuleSlots(catalog, store, cards, slug)!; };
+			const { store, cards } = await read();
+			assert.deepEqual(ruleSlotView(catalog, store, cards).filter((row) => row.applies_to.includes(slug)).map((row) => [row.block_id, row.status, row.action?.kind]),
+				[[ageId, "missing", "generate"], [courtId, "missing", "generate"]]);
+			assert.deepEqual((await letter()).manifest.blockers.map((row) => row.status), ["missing", "missing"]);
+			const origin = "http://127.0.0.1:8770";
+			const decide = approvalDecisionHandler(origin, (work) => root.commit(work, context));
+			for (const block_id of [ageId, courtId]) {
+				const made = await generate({ block_id, expected_revision_id: null }, access());
+				assert.equal(made.status, 200);
+				assert("review_request_id" in made.payload && made.payload.status === "awaiting_approval");
+				assert.equal((await letter()).document, null);
+				const { review_request_id: request_id, version_sha256 } = made.payload;
+				for (const role of ["ambtenaar", "jurist"]) assert.equal((await decide(Object.assign(Readable.from([JSON.stringify({ request_id, version_sha256, role, decision: "approve" })]),
+					{ url: "/api/approvals/decision", method: "POST", headers: { origin, "content-type": "application/json" } }) as unknown as IncomingMessage))?.status, 200);
+			}
+			// Only the live block asks the model, and its request names no person, source or address.
+			assert.equal(requests.length, 1);
+			assert(!/Nathan|Klaartje|Arjan|fixture|samen-|http/.test(JSON.stringify(requests)));
+			const ready = await letter();
+			assert.equal(ready.manifest.status, "ready");
+			assert.deepEqual(ready.document!.blocks.flatMap((block) => block.sentences.map(({ text }) => text)),
+				["Nathan is jonger dan 18 jaar.", drafted[0], drafted[1], "Volgens het programma hebben Klaartje en Arjan samen gezag over Nathan."]);
+			// The settings reset: both blocks are missing again, no card is current, each trail says so, and drafting starts over.
+			const authority = "127.0.0.1:8770";
+			const reset = caseResetRoute(authority, resetCaseSlots(async () => catalog), access);
+			const post = (body: unknown, headers: Record<string, string> = {}) => reset(Object.assign(Readable.from([JSON.stringify(body)]),
+				{ url: "/api/cases/reset", method: "POST", headers: { host: authority, origin, "content-type": "application/json", ...headers } }) as unknown as IncomingMessage);
+			assert.equal((await post({ case: slug }, { origin: "null" }))?.status, 403);
+			assert.equal((await post({ case: "unknown" }))?.status, 400);
+			assert.equal((await post({ case: slug, extra: 1 }))?.status, 400);
+			assert.equal((await letter()).manifest.status, "ready");
+			assert.deepEqual((await post({ case: slug }))?.payload, { case: slug, reset: [ageId, courtId] });
+			assert.deepEqual((await letter()).manifest.blockers.map((row) => row.status), ["missing", "missing"]);
+			assert((await read()).cards.every((card) => !card.current));
+			assert.equal((await harness.snapshot(CaseTrail, slug, context))?.events.filter((event) => event.kind === "system" && event.action === "piece_reset").length, 2);
+			assert.deepEqual((await post({ case: slug }))?.payload, { case: slug, reset: [] });
+			assert.equal((await generate({ block_id: ageId, expected_revision_id: null }, access())).status, 200);
 		} finally { await harness.close(context); }
 	} finally { await rm(directory, { recursive: true, force: true }); }
 });

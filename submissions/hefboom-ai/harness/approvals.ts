@@ -8,8 +8,9 @@ import type { BlockVersion } from "./rule_slots.ts";
 
 export const roles = ["ambtenaar", "jurist"] as const;
 type Role = typeof roles[number];
-type Choice = "approve" | "reject";
-type Decision = { decision: Choice; recorded_at_ms: number };
+// algorithm_error: the reviewer reports that one named source of the block is wrong; the text itself is not the issue.
+type Choice = "approve" | "reject" | "algorithm_error";
+type Decision = { decision: Choice; recorded_at_ms: number; source_id?: string };
 type DemoSubject = { case: "mees"; text: string; demo_only: true; render_eligible: false };
 export type CheckSource = { rule_id: string; urls: string[]; facts_sha256: string; checker_lock_sha256: string };
 export type CheckSubject = { case: string; text: string; version_sha256: string; source: CheckSource };
@@ -27,7 +28,7 @@ export type BlockApproval = { purpose: "rule_slot_review"; case: string; block_i
 type Request = (DemoSubject | CheckApproval | PieceApproval | BlockApproval) & { id: string; version_sha256: string; decisions: Record<Role, Decision | null> };
 type ApprovalState = { requests: Request[]; current_checks?: Record<string, string>; current_pieces?: Record<string, string>;
 	current_blocks?: Record<string, string> };
-type DecisionInput = { request_id: string; version_sha256: string; decision: Choice; role: Role };
+type DecisionInput = { request_id: string; version_sha256: string; decision: Choice; role: Role; source_id?: string };
 type Receipt = { status: number; payload: { error: string } | { request: Request } };
 type ApprovalView = { requests: (Request & { current: boolean })[] };
 
@@ -122,16 +123,18 @@ async function recordDecision(tx: Tx, role: Role, input: DecisionInput, now: num
 	const request = store.requests.find((item) => item.id === input.request_id);
 	if (!request) return fail(404, "unknown_request");
 	if (!isCurrent(request, store) || input.version_sha256 !== request.version_sha256) return fail(409, "stale_version");
+	const block = "purpose" in request && request.purpose === "rule_slot_review" ? request : null;
+	const source = input.decision === "algorithm_error" ? { source_id: input.source_id! } : {};
+	if (source.source_id && !block?.version.targets.some((target) => Object.hasOwn(target.sources, source.source_id))) return fail(400, "invalid_decision");
 	const previous = request.decisions[role];
-	if (previous && previous.decision !== input.decision) return fail(409, "decision_recorded");
+	if (previous && (previous.decision !== input.decision || previous.source_id !== source.source_id)) return fail(409, "decision_recorded");
 	if (!previous) {
-		request.decisions[role] = { decision: input.decision, recorded_at_ms: now };
-		const block = "purpose" in request && request.purpose === "rule_slot_review" ? request : null;
+		request.decisions[role] = { decision: input.decision, recorded_at_ms: now, ...source };
 		const cases = block ? [...new Set(block.version.targets.map((target) => target.case))] : [request.case];
 		for (const key of cases) await appendTrailEvent(tx, key, {
 			id: `approval:${request.id}:${role}`, kind: "human_decision", recorded_at_ms: now,
 			request_id: request.id, version_sha256: request.version_sha256, role, decision: input.decision, demo_only: true,
-			...(block ? { block_id: block.block_id, revision_id: block.revision_id } : {}),
+			...(block ? { block_id: block.block_id, revision_id: block.revision_id } : {}), ...source,
 		});
 	}
 	return { status: 200, payload: { request: JSON.parse(JSON.stringify(request)) as Request } };
@@ -161,11 +164,13 @@ export function approvalDecisionHandler(
 		} catch {
 			return fail(400, "invalid_decision");
 		}
-		if (!data || typeof data !== "object" || Object.keys(data).sort().join(",") !== "decision,request_id,role,version_sha256"
+		const report = data?.decision === "algorithm_error";
+		if (!data || typeof data !== "object"
+			|| Object.keys(data).sort().join(",") !== (report ? "decision,request_id,role,source_id,version_sha256" : "decision,request_id,role,version_sha256")
 			|| !roles.includes(data.role)
 			|| typeof data.request_id !== "string" || !/^(demo|check|piece|block)-[a-f0-9]{64}$/.test(data.request_id)
 			|| typeof data.version_sha256 !== "string" || !/^[a-f0-9]{64}$/.test(data.version_sha256)
-			|| (data.decision !== "approve" && data.decision !== "reject")) return fail(400, "invalid_decision");
+			|| (report ? typeof data.source_id !== "string" || !data.source_id : data.decision !== "approve" && data.decision !== "reject")) return fail(400, "invalid_decision");
 		try {
 			return await commit((tx) => recordDecision(tx, data.role, data, now()));
 		} catch {
