@@ -30,6 +30,11 @@ up:
     pid=$(running)
     if [ -n "$pid" ]; then echo "Hefboom-Bode is already running (pid $pid)."; exit 0; fi
     [ -n "${GREENPT_API_KEY:-}" ] || { echo "GREENPT_API_KEY is not set: add it to a .env in this folder or above it."; exit 1; }
+    # The address of the letter server, for the QR code on a letter: the same one `just letter dev` picks.
+    if [ -z "${BODE_LETTER_BASE_URL:-}" ]; then
+      ip=${LAN_IP:-$(python3 -c 'import socket; s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.connect(("10.255.255.255", 1)); print(s.getsockname()[0])' 2>/dev/null || true)}
+      if [ -n "$ip" ]; then export BODE_LETTER_BASE_URL="http://$ip:${DEMO_PORT:-8765}"; fi
+    fi
     mkdir -p .data/logs
     nohup node --experimental-strip-types --disable-warning=ExperimentalWarning server.ts >> {{log}} 2>&1 < /dev/null &
     pid=$!

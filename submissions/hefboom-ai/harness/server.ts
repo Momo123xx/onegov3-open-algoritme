@@ -20,7 +20,7 @@ import { printLocalPdf } from "./local_pdf.ts";
 import { activeChatRoute, openActiveChat } from "./active_chat.ts";
 import { RuleSlots, generateRuleSlot, generateSlotExtension, ruleSlotView, type Catalog } from "./rule_slot_store.ts";
 import { pieceGenerationRoute } from "./piece_generation_route.ts";
-import { assembleRuleSlots, manifestFor, ruleSlotLetterRoute, ruleSlotLetterTools } from "./rule_slot_letters.ts";
+import { assembleRuleSlots, manifestFor, ruleSlotLetterRoute, ruleSlotLetterTools, type LetterLink } from "./rule_slot_letters.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const data = join(here, ".data");
@@ -59,6 +59,12 @@ const readAssembly = async (key: string) => {
 	const approvals = await readApprovals();
 	return assembleRuleSlots(catalog, await readSlots(), approvals.requests, key);
 };
+// The phone page lives on the letter server. Without its address, or with one that is not a private LAN address, letters carry no QR code.
+const letterBase = process.env.BODE_LETTER_BASE_URL?.trim();
+const letterLinks = new Map<string, LetterLink>();
+if (letterBase) try {
+	for (const key of knownCases) letterLinks.set(key, await pipeline("letter_link", key, letterBase));
+} catch { letterLinks.clear(); console.log(`letter link off: ${letterBase} is not a usable address`); }
 const registry = createRegistry();
 registry.install(ruleSlotLetterTools(readCatalog, readAssembly, pdfEnabled));
 registry.install(defineExtension({
@@ -113,7 +119,7 @@ const handleApprovalDecision = approvalDecisionHandler(`http://127.0.0.1:${PORT}
 	(change) => root.commit(change, context));
 const readSlots = () => harness.snapshot(RuleSlots, context);
 const readApprovals = async () => approvalView(await harness.snapshot(Approvals, context));
-const handleAssembly = ruleSlotLetterRoute(readAssembly, (html) => printLocalPdf(html, chromium), pdfEnabled);
+const handleAssembly = ruleSlotLetterRoute(readAssembly, (html) => printLocalPdf(html, chromium), pdfEnabled, (key) => letterLinks.get(key));
 const state = async () => {
 	const catalog = await readCatalog();
 	const approvals = await readApprovals();

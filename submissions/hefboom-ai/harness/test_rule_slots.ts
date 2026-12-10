@@ -250,6 +250,17 @@ test("isolated simulated role actions clear eight exact blocks; Nathan reuses th
 				assert.equal(html?.status, 200);
 				assert.equal(pdf?.status, 200);
 				assert.equal(printInput, html?.payload);
+				const digital = JSON.parse(String((await routes("GET", `/api/letters/${key}/digital`))?.payload));
+				assert.equal(digital.assembly_sha256, result.document.assembly_sha256);
+				assert.equal(digital.html, html?.payload);
+				assert.deepEqual(digital.sentences, Object.fromEntries(targets.map(({ id, text }) => [id, text])));
+				const linked = ruleSlotLetterRoute(read, async () => Buffer.from(""), true, (slug) => ({ url: `http://10.0.0.1:8765/brief/${slug}`, qr: "data:image/png;base64,AA==" }));
+				const aside = `<aside class="digital"><img src="data:image/png;base64,AA=="`;
+				for (const path of [url(key, "html"), `/brief/${key}`]) {
+					const page = String((await linked("GET", path))?.payload);
+					assert(page.includes(aside) && page.includes(`<small>http://10.0.0.1:8765/brief/${key}</small>`));
+				}
+				assert(!JSON.parse(String((await linked("GET", `/api/letters/${key}/digital`))?.payload)).html.includes("<aside"));
 				const nathanHeading = "Uitleg over het gezag van Nathan";
 				const nathanNotice = "Deze voorbeeldbrief legt uit wat het programma in deze fictieve situatie over gezag heeft gevonden. Dit is geen besluit van de gemeente.";
 				const outHtml = String(html?.payload);

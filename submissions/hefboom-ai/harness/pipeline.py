@@ -84,6 +84,16 @@ def letter_pdf_input(slug, base_url, out):
         explanation, case_url=destination, qr_url=f'data:image/png;base64,{qr_data}'))}
 
 
+def letter_link(slug, base_url):
+    """Where the approved letter opens on a phone, and the QR code of that address, with no HTTP fetch."""
+    from base64 import b64encode
+    from product import qr, server
+
+    base, _, _ = server.checked_base_url(base_url)
+    url = server.brief_url(base, slug)
+    return {'url': url, 'qr': 'data:image/png;base64,' + b64encode(qr.png_bytes(url)).decode('ascii')}
+
+
 def serve(base_url, out):
     from harness.letter_presentation import paginate_letter
     from product import server
@@ -153,6 +163,13 @@ if __name__ == '__main__':
                 result = letter_pdf_input(*args)
             except (OSError, KeyError, TypeError, ValueError) as error:
                 raise SystemExit('Goedgekeurde brief niet beschikbaar.') from error
+        elif command == 'letter_link':
+            if len(args) != 2:
+                raise SystemExit('Letter link expects a case and the public base.')
+            try:
+                result = letter_link(*args)
+            except (OSError, KeyError, TypeError, ValueError) as error:
+                raise SystemExit('Adres van de brief niet beschikbaar.') from error
         elif command in ('rule_slot_input', 'rule_slot_trail'):
             from harness.rule_slot_input import read_rule_slot_input, read_rule_slot_trail
 

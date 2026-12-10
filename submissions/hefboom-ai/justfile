@@ -1,5 +1,6 @@
 # The letter demo: one Python server for the printable letter and the phone page. Run from this folder.
 set shell := ["bash", "-cu"]
+set dotenv-load := true
 
 port := env("DEMO_PORT", "8765")
 pidfile := ".qa-local/server.pid"
@@ -29,11 +30,11 @@ dev *args:
     [ -n "$ip" ] || { echo "No LAN address found: join a network, or set LAN_IP to this computer's private IPv4 address."; exit 1; }
     base="http://$ip:{{port}}"
     mkdir -p .qa-local
-    nohup python3 -B -m product.server --base-url "$base" {{args}} >> {{log}} 2>&1 < /dev/null &
+    nohup python3 -B -m product.server --base-url "$base" --workbench-url "http://127.0.0.1:${HARNESS_PORT:-8770}" {{args}} >> {{log}} 2>&1 < /dev/null &
     pid=$!
     echo "$pid" > {{pidfile}}
     for i in $(seq 1 40); do
-      curl -fs -o /dev/null "$base/letter/mees" && { echo "The letter server is running (pid $pid). Letters: $base/letter/mees and $base/letter/bert. Log: {{log}}"; exit 0; }
+      curl -fs -o /dev/null "$base/letter/mees" && { echo "The letter server is running (pid $pid). Letters: $base/letter/mees and $base/letter/bert. Approved workbench letters: $base/brief/<case>. Log: {{log}}"; exit 0; }
       kill -0 "$pid" 2>/dev/null || break
       sleep 0.25
     done

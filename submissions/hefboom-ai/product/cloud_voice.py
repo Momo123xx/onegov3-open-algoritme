@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Optional OpenRouter MP3 for an already-approved demo answer, never a typed question."""
+"""Optional OpenRouter MP3 for already-approved text (a demo answer, a letter sentence), never a typed question."""
 
 from hashlib import sha256
 from http.client import HTTPException
@@ -62,6 +62,12 @@ class CloudVoice:
         text = ' '.join(sentence['text'] for sentence in intent['answer'])
         if not text.strip():
             raise ValueError('Missing approved answer text')
+        return self.speak(text, voice)
+
+    def speak(self, text, voice):
+        """MP3 of one approved text. The caller looks the text up; a browser never supplies it."""
+        if not isinstance(text, str) or not text.strip() or voice not in self.voices:
+            raise ValueError('Invalid text or voice')
         key = self._key()  # No cloud playback without a key, including cache hits.
         if key in text:
             raise Unavailable('Cloud voice unavailable')

@@ -9,6 +9,11 @@ interface. That same address and port are used to bind the socket, and the publi
 case URL in the letter and the QR code is built from the configured base URL only
 (never from the request Host header). Only two case files exist, and all of them
 run through the same renderer.
+
+With --workbench-url the server also shows the letters the workbench has approved,
+at /brief/<case>. It asks the workbench for the letter on every request and keeps
+no copy, so a letter that loses its approval disappears here too. A tap on a
+sentence plays that sentence: the phone sends the sentence's id, never text.
 """
 
 from __future__ import annotations
@@ -19,10 +24,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+import re
+from urllib.error import HTTPError
 from urllib.parse import urlsplit
+from urllib.request import ProxyHandler, build_opener
 import sys
 
 from . import metis, qr
+from .metis import _NoRedirect
 from .cloud_voice import CloudVoice
 from .questions import Gate, Questions, load_bank, question_text
 
@@ -37,6 +46,9 @@ CASE_FILES = {
 
 READ_ALOUD_PATH = ROOT / 'product' / 'read-aloud.js'
 QA_PANEL_PATH = ROOT / 'product' / 'qa-panel.js'
+BRIEF_ALOUD_PATH = ROOT / 'product' / 'brief-aloud.js'
+BRIEF_ROUTE = re.compile(r'/brief/([a-z]{1,32})(?:/audio/([0-9a-f]{64})/([a-z0-9-]{1,64})\.mp3)?')
+MAX_LETTER_BYTES = 1024 * 1024
 DEMO_GATE = ROOT / 'product' / 'mees-demo-gate.json'
 CLOUD_CONFIG = ROOT / 'product' / 'mees-cloud-voice.json'
 LOCAL_QA = ROOT / '.qa-local'
@@ -96,6 +108,43 @@ def case_url(base, slug):
     return f'{base}/case/{slug}'
 
 
+def brief_url(base, slug):
+    """The public address of an approved workbench letter, built only from the validated configured base."""
+    return f'{base}/brief/{slug}'
+
+
+class Workbench:
+    """Reads approved letters from the workbench on this computer, one request per read."""
+
+    def __init__(self, url, *, opener=None):
+        parts = urlsplit(url) if isinstance(url, str) else None
+        try:
+            ok = (parts is not None and parts.scheme == 'http' and parts.path in ('', '/') and not parts.query
+                  and ipaddress.ip_address(parts.hostname or '').is_loopback and parts.port)
+        except ValueError:
+            ok = False
+        if not ok:
+            raise ValueError('workbench URL must be http:// on a loopback address with an explicit port')
+        self.base = f'http://{parts.hostname}:{parts.port}'
+        self.opener = opener or build_opener(ProxyHandler({}), _NoRedirect()).open
+
+    def letter(self, slug):
+        """The approved letter (page, sentence texts, assembly hash), or None while it is not approved."""
+        try:
+            with self.opener(f'{self.base}/api/letters/{slug}/digital', timeout=5) as response:
+                body = response.read(MAX_LETTER_BYTES + 1)
+        except HTTPError as error:
+            error.close()
+            if error.code == 404:
+                return None
+            raise
+        letter = json.loads(body[:MAX_LETTER_BYTES].decode('utf-8')) if len(body) <= MAX_LETTER_BYTES else None
+        if (not isinstance(letter, dict) or not isinstance(letter.get('html'), str)
+                or not isinstance(letter.get('assembly_sha256'), str) or not isinstance(letter.get('sentences'), dict)):
+            raise ValueError('unexpected letter from the workbench')
+        return letter
+
+
 def load_case(slug):
     """Read the approved fictional case file for a known slug."""
     path = CASE_FILES.get(slug)
@@ -129,15 +178,19 @@ class Handler(BaseHTTPRequestHandler):
     renderer_factory = None
     questions = None
     cloud_voice = None
+    workbench = None
+    letter_voice = None
 
     def log_message(self, fmt, *args):  # keep the request log plain, no body content
         sys.stderr.write('%s - %s\n' % (self.address_string(), fmt % args))
 
-    def _send(self, status, body, content_type):
+    def _send(self, status, body, content_type, headers=()):
         payload = _sent_body(body)
         self.send_response(status)
         self.send_header('Content-Type', content_type)
         self.send_header('Content-Length', str(len(payload)))
+        for name, value in headers:
+            self.send_header(name, value)
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('Referrer-Policy', 'no-referrer')
@@ -254,6 +307,13 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/qa-panel.js' and self.questions is not None and QA_PANEL_PATH.is_file():
             self._send(200, QA_PANEL_PATH.read_bytes(), 'text/javascript; charset=utf-8')
             return
+        brief = BRIEF_ROUTE.fullmatch(path) if self.workbench is not None else None
+        if brief:
+            self._serve_brief(*brief.groups())
+            return
+        if path == '/brief-aloud.js' and self.letter_voice is not None:
+            self._send(200, BRIEF_ALOUD_PATH.read_bytes(), 'text/javascript; charset=utf-8')
+            return
         for prefix, kind in (('/letter/', 'letter'), ('/case/', 'case'), ('/qr/', 'qr')):
             if path.startswith(prefix):
                 rest = path[len(prefix):]
@@ -266,6 +326,48 @@ class Handler(BaseHTTPRequestHandler):
                 self._serve_case(kind, rest)
                 return
         self._not_found()
+
+    def _serve_brief(self, slug, assembly, sentence):
+        html, plain = 'text/html; charset=utf-8', 'text/plain; charset=utf-8'
+        try:
+            letter = self.workbench.letter(slug)
+        except Exception:  # The workbench is down or answered something else; no detail leaves the server.
+            self._send(503, 'Deze brief is nu niet beschikbaar. Probeer het later opnieuw.\n', plain)
+            return
+        if letter is None:
+            self._send(404, 'Deze brief is nog niet klaar.\n', plain)
+            return
+        if assembly is None:
+            page = letter['html']
+            if self.letter_voice is not None:
+                tag = f'<script src="/brief-aloud.js" data-audio="/brief/{slug}/audio/{letter["assembly_sha256"]}/" defer></script>'
+                page = page.replace('</body>', tag + '</body>')
+            self._send(200, page, html)
+            return
+        if self.letter_voice is None:
+            self._not_found()
+            return
+        if assembly != letter['assembly_sha256']:  # The letter changed after the phone loaded it.
+            self._send(409, 'Deze brief is veranderd. Laad de pagina opnieuw.\n', plain)
+            return
+        text = letter['sentences'].get(sentence)
+        if not isinstance(text, str):
+            self._not_found()
+            return
+        try:
+            audio = self.letter_voice.speak(text, self.letter_voice.default)
+        except Exception:
+            self._send(503, 'Voorlezen lukt nu niet.\n', plain)  # A provider error never reaches the browser verbatim.
+            return
+        # Phones ask for audio in byte ranges and do not play without a ranged answer.
+        span = re.fullmatch(r'bytes=(\d+)-(\d*)', self.headers.get('Range', ''))
+        start = int(span[1]) if span else 0
+        end = min(int(span[2]), len(audio) - 1) if span and span[2] else len(audio) - 1
+        if not span or start > end:
+            self._send(200, audio, 'audio/mpeg', [('Accept-Ranges', 'bytes')])
+            return
+        self._send(206, audio[start:end + 1], 'audio/mpeg',
+                   [('Accept-Ranges', 'bytes'), ('Content-Range', f'bytes {start}-{end}/{len(audio)}')])
 
     def _serve_case(self, kind, slug):
         if kind == 'qr':
@@ -289,7 +391,8 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200, page, 'text/html; charset=utf-8')
 
 
-def make_server(base_url, *, bind_override=None, renderer_factory=None, questions=None, cloud_voice=None):
+def make_server(base_url, *, bind_override=None, renderer_factory=None, questions=None, cloud_voice=None,
+                workbench=None, letter_voice=None):
     """Build a server bound to the configured address, or a loopback override for tests."""
     base, host, port = checked_base_url(base_url)
     bind_host, bind_port = host, port
@@ -305,6 +408,8 @@ def make_server(base_url, *, bind_override=None, renderer_factory=None, question
         'renderer_factory': renderer_factory or default_renderer,
         'questions': questions,
         'cloud_voice': cloud_voice,
+        'workbench': workbench,
+        'letter_voice': letter_voice,
     })
     return ThreadingHTTPServer((bind_host, bind_port), handler)
 
@@ -317,8 +422,18 @@ def main(argv=None):
     parser.add_argument('--qa-cloud-voice', action='store_true', help='offer optional cloud speech for approved answers')
     parser.add_argument('--qa-gate', type=Path, help='override the reviewed Mees demo gate with a local JSON file')
     parser.add_argument('--qa-max-calls', type=int, default=0, help='fixed number of live demo calls (0–50)')
+    parser.add_argument('--workbench-url', help='show the letters this local workbench approved, e.g. http://127.0.0.1:8770')
     args = parser.parse_args(argv)
-    questions = cloud_voice = None
+    questions = cloud_voice = workbench = letter_voice = None
+    if args.workbench_url:
+        try:
+            workbench = Workbench(args.workbench_url)
+            letter_voice = CloudVoice(json.loads(CLOUD_CONFIG.read_text(encoding='utf-8')), LOCAL_QA)
+        except (OSError, ValueError):
+            parser.error('invalid --workbench-url or local cloud voice configuration')
+        if not os.environ.get('OPENROUTER_API_KEY', '').strip():
+            print('Letter read-aloud disabled; missing OPENROUTER_API_KEY. The letter page still works.', file=sys.stderr)
+            letter_voice = None
     if (args.qa_gate or args.qa_max_calls or args.qa_cloud_voice) and not args.qa_demo:
         parser.error('Q&A options require --qa-demo')
     if args.qa_cloud_voice:
@@ -351,7 +466,8 @@ def main(argv=None):
     except BaseUrlError as exc:
         parser.exit(2, f'ongeldige --base-url: {exc}\n')
     try:
-        server = make_server(base, questions=questions, cloud_voice=cloud_voice)
+        server = make_server(base, questions=questions, cloud_voice=cloud_voice,
+                             workbench=workbench, letter_voice=letter_voice)
     except OSError as exc:
         parser.exit(1, f'kan niet luisteren op {host}:{port} ({exc.strerror or exc}). '
                        'Controleer of dit adres op een netwerkkaart van deze computer staat.\n')

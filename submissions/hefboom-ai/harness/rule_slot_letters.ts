@@ -68,6 +68,10 @@ sup a:hover,sup a:focus{text-decoration:underline}
 .sources li{margin:0 0 .55em}
 .sources li:target{background:#e5f1f9}
 small{display:block;font-size:1em;color:#535353}
+.digital{display:flex;gap:16px;align-items:center;margin:2.2em 0 0;break-inside:avoid}
+.digital img{width:28mm;height:28mm;image-rendering:pixelated;flex:none}
+.digital p{margin:0}
+.digital small{overflow-wrap:anywhere}
 .bar{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 16px;background:#154273;color:#fff;font-size:14px}
 .bar a,.bar button{font:inherit;color:#fff;background:none;border:1px solid rgba(255,255,255,.55);border-radius:4px;padding:6px 12px;min-height:36px;display:inline-flex;align-items:center;text-decoration:none;cursor:pointer}
 .bar a:hover,.bar button:hover{background:rgba(255,255,255,.14)}
@@ -82,8 +86,12 @@ const SOURCE_LABELS: Record<string, string> = {
 	"nathan-recorded-indicator": "Gezagsgegeven in de test", "nathan-recorded-outcome": "Uitkomst van de gezagscheck in de test",
 };
 
+// Where the resident opens this letter on a phone: the address, and the QR code of that address as an image.
+export type LetterLink = { url: string; qr: string };
+
 // `page` adds the screen-only bar of the letter's own page; the embedded preview and the pdf have none.
-function renderAssembly(document: Document, page?: { pdfUrl?: string }) {
+// `link` adds the QR code. The phone page itself is rendered without it.
+function renderAssembly(document: Document, page?: { pdfUrl?: string }, link?: LetterLink) {
 	const sources = new Map<string, Citation>();
 	for (const { sentences, sources: refs } of document.blocks) for (const row of sentences) for (const id of row.source_ids) {
 		if (!sources.has(id)) sources.set(id, refs[id]);
@@ -92,7 +100,8 @@ function renderAssembly(document: Document, page?: { pdfUrl?: string }) {
 	const bar = page ? `<nav class="bar" aria-label="Voorbeeld"><a href="/">← Terug naar de werkbank</a><span>Voorbeeld van de brief. Er wordt niets verstuurd.</span>${page.pdfUrl ? `<a href="${escape(page.pdfUrl)}">Pdf</a>` : ""}<button type="button" onclick="print()">Afdrukken</button></nav>` : "";
 	return `<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(document.heading)}</title><style>${LETTER_CSS}</style></head><body>${bar}<main><header><div class="letterhead"><div class="sender"><p class="org">Voorbeeldgemeente</p><p class="fictional">Fictief voorbeeld — geen echt besluit van een gemeente</p></div><dl class="ref"><dt>Kenmerk</dt><dd title="${document.assembly_sha256}">${document.assembly_sha256.slice(0, 12)}</dd><dt>Status</dt><dd>Voorbeeld, niet verstuurd</dd></dl></div><h1>${escape(document.heading)}</h1>${document.notice ? `<p>${escape(document.notice)}</p>` : ""}</header>${document.blocks.map((block) =>
 	`<section data-slot="${escape(block.slot_id)}" data-version="${block.version_sha256}">${block.sentences.map(({ id, text, source_ids }) =>
-		`<p id="${escape(id)}">${escape(text)}${source_ids.length ? `&nbsp;<sup>${source_ids.map((key) => `<a href="#source-${escape(key)}" aria-label="Bron ${ids.indexOf(key) + 1}">${ids.indexOf(key) + 1}</a>`).join(", ")}</sup>` : ""}</p>`).join("\n")}</section>`).join("\n")}
+		`<p id="${escape(id)}">${escape(text)}${source_ids.length ? `&nbsp;<sup>${source_ids.map((key) => `<a href="#source-${escape(key)}" aria-label="Bron ${ids.indexOf(key) + 1}">${ids.indexOf(key) + 1}</a>`).join(", ")}</sup>` : ""}</p>`).join("\n")}</section>`).join("\n")}${link ? `
+<aside class="digital"><img src="${escape(link.qr)}" alt="QR-code naar deze brief op uw telefoon"><p>Scan de code met uw telefoon. Dan kunt u deze brief lezen en laten voorlezen.<small>${escape(link.url)}</small></p></aside>` : ""}
 <section class="sources"><h2>Bronnen en controle</h2><ol>${ids.map((id) => {
 	const citation = sources.get(id)!;
 	const url = targetUrl(citation);
@@ -104,10 +113,12 @@ function renderAssembly(document: Document, page?: { pdfUrl?: string }) {
 // The letter's own page while the letter is still blocked: no letter text, only where to go.
 const NOT_READY_PAGE = `<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Brief nog niet klaar</title><style>${LETTER_CSS}main{min-height:0}</style></head><body><nav class="bar" aria-label="Voorbeeld"><a href="/">← Terug naar de werkbank</a><span></span></nav><main><h1>Deze brief is nog niet klaar</h1><p>Nog niet alle tekstvakken zijn getest en door de ambtenaar en de jurist goedgekeurd. In de werkbank ziet u welke tekstvakken nog open staan.</p></main></body></html>`;
 
-export function ruleSlotLetterRoute(read: (caseId: string) => Promise<Assembly | null>, print: (html: string) => Promise<Buffer>, pdfEnabled: boolean) {
+export function ruleSlotLetterRoute(read: (caseId: string) => Promise<Assembly | null>, print: (html: string) => Promise<Buffer>, pdfEnabled: boolean,
+	link: (caseId: string) => LetterLink | undefined = () => undefined) {
 	return async (method: string | undefined, url: string | undefined) => {
 		// /brief/<case> is the letter's own page; the /api routes serve the embedded preview, the pdf and the manifest.
-		const match = /^\/(?:api\/letters\/([a-z]+)\/(manifest|preview\.html|preview\.pdf)|brief\/([a-z]+))$/.exec(url ?? "");
+		// `digital` hands the approved letter to the phone-page server: the page and the text of each sentence, from one assembly.
+		const match = /^\/(?:api\/letters\/([a-z]+)\/(manifest|digital|preview\.html|preview\.pdf)|brief\/([a-z]+))$/.exec(url ?? "");
 		if (!match) return undefined;
 		const empty = { type: "application/json", payload: '{"error":"preview_not_available"}' };
 		if (method !== "GET") return { status: 405, ...empty };
@@ -118,11 +129,14 @@ export function ruleSlotLetterRoute(read: (caseId: string) => Promise<Assembly |
 			if (action === "page") {
 				const html = { type: "text/html; charset=utf-8" };
 				if (!result.document) return { status: 404, ...html, payload: NOT_READY_PAGE };
-				return { status: 200, ...html, payload: renderAssembly(result.document, { pdfUrl: manifestFor(result, pdfEnabled).pdfUrl }) };
+				return { status: 200, ...html, payload: renderAssembly(result.document, { pdfUrl: manifestFor(result, pdfEnabled).pdfUrl }, link(slug)) };
 			}
 			if (action === "manifest") return { status: 200, type: "application/json", payload: JSON.stringify(manifestFor(result, pdfEnabled)) };
 			if (!result.document || (action === "preview.pdf" && !pdfEnabled)) return { status: 404, ...empty };
-			const html = renderAssembly(result.document);
+			if (action === "digital") return { status: 200, type: "application/json", payload: JSON.stringify({
+				assembly_sha256: result.document.assembly_sha256, html: renderAssembly(result.document),
+				sentences: Object.fromEntries(result.document.blocks.flatMap((block) => block.sentences.map(({ id, text }) => [id, text]))) }) };
+			const html = renderAssembly(result.document, undefined, link(slug));
 			if (action === "preview.html") return { status: 200, type: "text/html; charset=utf-8", payload: html };
 			const pdf = await print(html);
 			if ((await read(slug))?.document?.assembly_sha256 !== result.document.assembly_sha256) return { status: 404, ...empty };
