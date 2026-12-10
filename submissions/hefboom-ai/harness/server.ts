@@ -34,8 +34,9 @@ const chromium = process.env.BODE_CHROMIUM_BIN;
 const pdfEnabled = Boolean(chromium && isAbsolute(chromium));
 if (!process.env.GREENPT_API_KEY?.trim()) throw new Error("GREENPT_API_KEY is missing from the environment");
 
-// Published behind a tunnel at BODE_PUBLIC_HOST: a browser password prompt (BODE_PASSWORD) guards every route
-// but the approved-letter read the letter server makes, which returns only what its public /brief page shows.
+// Published behind a Cloudflare tunnel at BODE_PUBLIC_HOST: a browser password prompt (BODE_PASSWORD) guards every
+// request the tunnel brings in. Cloudflare sets Cf-Connecting-IP on each of them and a client cannot remove it; calls
+// from this machine itself (the health check, the letter server's read of approved letters) carry none.
 const PASSWORD = process.env.BODE_PASSWORD?.trim();
 const PUBLIC_HOST = process.env.BODE_PUBLIC_HOST?.trim();
 if (PUBLIC_HOST && !PASSWORD) throw new Error("BODE_PUBLIC_HOST is set but BODE_PASSWORD is not");
@@ -47,8 +48,6 @@ const authorised = (header: string | undefined) => {
 	const pair = Buffer.from(encoded, "base64").toString("utf8");
 	return timingSafeEqual(digest(pair.slice(pair.indexOf(":") + 1)), digest(PASSWORD));
 };
-const openRead = (method: string | undefined, url: string | undefined) =>
-	method === "GET" && /^\/api\/letters\/[a-z]+\/digital$/.test(url ?? "");
 
 const pipeline = async (...args: string[]) =>
 	JSON.parse((await run("python3", ["-B", join(here, "pipeline.py"), ...args], { cwd: here })).stdout);
@@ -159,7 +158,7 @@ const handleReset = caseResetRoute(`127.0.0.1:${PORT}`, resetCaseSlots(readCatal
 
 const server = createServer(async (request, response) => {
 	const send = (status: number, type: string, payload: string | Buffer) => { response.writeHead(status, { "Content-Type": type, "Cache-Control": "no-store" }); response.end(payload); };
-	if (!openRead(request.method, request.url) && !authorised(request.headers.authorization)) {
+	if (request.headers["cf-connecting-ip"] !== undefined && !authorised(request.headers.authorization)) {
 		response.writeHead(401, { "WWW-Authenticate": 'Basic realm="Hefboom-Bode", charset="UTF-8"', "Content-Type": "text/plain; charset=utf-8" });
 		return response.end("Wachtwoord nodig.\n");
 	}
